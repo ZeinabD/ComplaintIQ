@@ -27,3 +27,6 @@ reports/dataset_inspection/
 # Raw source files (tracked through DVC)
 data/raw/*.zip
 data/raw/*.csv
+# MLflow tracking
+mlflow.db
+mlartifacts/
