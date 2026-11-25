@@ -1,4 +1,3 @@
-
 # Python
 __pycache__/
 *.py[cod]
@@ -12,10 +11,6 @@ venv/
 # DVC
 .dvc/cache/
 
-# Dataset files
-data/raw/
-data/processed/
-
 # Model artifacts
 models/
 *.pkl
@@ -26,4 +21,9 @@ models/
 # IDE
 .vscode/
 
+# Inspection reports
 reports/dataset_inspection/
+
+# Raw source files (tracked through DVC)
+data/raw/*.zip
+data/raw/*.csv
