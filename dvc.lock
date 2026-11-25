@@ -1,0 +1,18 @@
+schema: '2.0'
+stages:
+  prepare:
+    cmd: python src/data/prepare.py
+    deps:
+    - path: data/raw/CCDB_Export_2_May_2018_through_April_2021.csv
+      hash: md5
+      md5: b83423c47a4833950604d5934b19ff74
+      size: 782853241
+    - path: src/data/prepare.py
+      hash: md5
+      md5: 769a5b51659cef77fb18b52db92f9ed8
+      size: 1973
+    outs:
+    - path: data/processed/complaints_v1.csv
+      hash: md5
+      md5: 3b993b3cd279bda6f3576d515b981523
+      size: 513532504

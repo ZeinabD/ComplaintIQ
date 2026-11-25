@@ -1,0 +1,8 @@
+stages:
+  prepare:
+    cmd: python src/data/prepare.py
+    deps:
+    - data/raw/CCDB_Export_2_May_2018_through_April_2021.csv
+    - src/data/prepare.py
+    outs:
+    - data/processed/complaints_v1.csv
