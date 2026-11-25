@@ -16,3 +16,20 @@ stages:
       hash: md5
       md5: 3b993b3cd279bda6f3576d515b981523
       size: 513532504
+  split:
+    cmd: python src/data/split.py
+    deps:
+    - path: data/processed/complaints_v1.csv
+      hash: md5
+      md5: 3b993b3cd279bda6f3576d515b981523
+      size: 513532504
+    - path: src/data/split.py
+      hash: md5
+      md5: 659206983d2c0de37c6c3093fb167cc1
+      size: 8262
+    outs:
+    - path: data/splits
+      hash: md5
+      md5: 21bffe91939750a2b970c208d9f240a1.dir
+      size: 7925559
+      nfiles: 7

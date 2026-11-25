@@ -6,3 +6,10 @@ stages:
     - src/data/prepare.py
     outs:
     - data/processed/complaints_v1.csv
+  split:
+    cmd: python src/data/split.py
+    deps:
+    - data/processed/complaints_v1.csv
+    - src/data/split.py
+    outs:
+    - data/splits

@@ -1,0 +1,8 @@
+# Data processing
+pandas==3.1.1
+numpy==2.5.5
+scikit-learn==1.9.1
+
+# Data version control
+dvc==3.67.1
+dvc-azure==3.1.1
