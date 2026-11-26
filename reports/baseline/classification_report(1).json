@@ -1,0 +1,69 @@
+{
+  "Checking or savings account": {
+    "precision": 0.8016369764082811,
+    "recall": 0.8228317272053373,
+    "f1-score": 0.8120960858431898,
+    "support": 4047.0
+  },
+  "Credit card or prepaid card": {
+    "precision": 0.8058592654892066,
+    "recall": 0.8166193181818182,
+    "f1-score": 0.8112036122477776,
+    "support": 7040.0
+  },
+  "Credit reporting, credit repair services, or other personal consumer reports": {
+    "precision": 0.8967032351953431,
+    "recall": 0.9262278495649409,
+    "f1-score": 0.9112264486313544,
+    "support": 34593.0
+  },
+  "Debt collection": {
+    "precision": 0.8183214747736093,
+    "recall": 0.8042752701843611,
+    "f1-score": 0.8112375761462007,
+    "support": 12584.0
+  },
+  "Money transfer, virtual currency, or money service": {
+    "precision": 0.7797858099062919,
+    "recall": 0.6765389082462253,
+    "f1-score": 0.724502487562189,
+    "support": 1722.0
+  },
+  "Mortgage": {
+    "precision": 0.9017710425415374,
+    "recall": 0.9074040051442219,
+    "f1-score": 0.9045787545787546,
+    "support": 5443.0
+  },
+  "Payday loan, title loan, or personal loan": {
+    "precision": 0.7461928934010152,
+    "recall": 0.48355263157894735,
+    "f1-score": 0.5868263473053892,
+    "support": 1216.0
+  },
+  "Student loan": {
+    "precision": 0.8635346756152126,
+    "recall": 0.7841543930929405,
+    "f1-score": 0.8219323928666489,
+    "support": 1969.0
+  },
+  "Vehicle loan or lease": {
+    "precision": 0.7453600593912398,
+    "recall": 0.6019184652278178,
+    "f1-score": 0.6660033167495855,
+    "support": 1668.0
+  },
+  "accuracy": 0.8605475086081785,
+  "macro avg": {
+    "precision": 0.8176850480801929,
+    "recall": 0.7581691742696234,
+    "f1-score": 0.7832896691034544,
+    "support": 70282.0
+  },
+  "weighted avg": {
+    "precision": 0.8584978855065413,
+    "recall": 0.8605475086081785,
+    "f1-score": 0.8585721974663545,
+    "support": 70282.0
+  }
+}

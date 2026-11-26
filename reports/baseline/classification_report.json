@@ -1,0 +1,393 @@
+{
+  "Advertising and marketing, including promotional offers": {
+    "precision": 0.596045197740113,
+    "recall": 0.4752252252252252,
+    "f1-score": 0.5288220551378446,
+    "support": 444.0
+  },
+  "Applying for a mortgage or refinancing an existing mortgage": {
+    "precision": 0.6580829756795422,
+    "recall": 0.5958549222797928,
+    "f1-score": 0.6254248810333106,
+    "support": 772.0
+  },
+  "Attempts to collect debt not owed": {
+    "precision": 0.5603776458047814,
+    "recall": 0.6365680678083376,
+    "f1-score": 0.5960479429867185,
+    "support": 5781.0
+  },
+  "Can't contact lender or servicer": {
+    "precision": 0.0,
+    "recall": 0.0,
+    "f1-score": 0.0,
+    "support": 37.0
+  },
+  "Can't stop withdrawals from your bank account": {
+    "precision": 0.0,
+    "recall": 0.0,
+    "f1-score": 0.0,
+    "support": 27.0
+  },
+  "Charged fees or interest you didn't expect": {
+    "precision": 0.5468277945619335,
+    "recall": 0.5435435435435435,
+    "f1-score": 0.5451807228915663,
+    "support": 333.0
+  },
+  "Closing an account": {
+    "precision": 0.5901287553648069,
+    "recall": 0.4919499105545617,
+    "f1-score": 0.5365853658536586,
+    "support": 559.0
+  },
+  "Closing on a mortgage": {
+    "precision": 0.6338028169014085,
+    "recall": 0.40394973070017953,
+    "f1-score": 0.4934210526315789,
+    "support": 557.0
+  },
+  "Closing your account": {
+    "precision": 0.6097560975609756,
+    "recall": 0.5360623781676414,
+    "f1-score": 0.5705394190871369,
+    "support": 513.0
+  },
+  "Communication tactics": {
+    "precision": 0.5782608695652174,
+    "recall": 0.6825513196480938,
+    "f1-score": 0.6260928043039677,
+    "support": 1364.0
+  },
+  "Confusing or misleading advertising or marketing": {
+    "precision": 0.0,
+    "recall": 0.0,
+    "f1-score": 0.0,
+    "support": 49.0
+  },
+  "Confusing or missing disclosures": {
+    "precision": 0.0,
+    "recall": 0.0,
+    "f1-score": 0.0,
+    "support": 63.0
+  },
+  "Credit monitoring or identity theft protection services": {
+    "precision": 0.7735849056603774,
+    "recall": 0.23295454545454544,
+    "f1-score": 0.35807860262008734,
+    "support": 352.0
+  },
+  "Dealing with your lender or servicer": {
+    "precision": 0.6813922356091031,
+    "recall": 0.7688821752265861,
+    "f1-score": 0.7224982256919801,
+    "support": 1324.0
+  },
+  "False statements or representation": {
+    "precision": 0.4774774774774775,
+    "recall": 0.2322863403944485,
+    "f1-score": 0.3125307125307125,
+    "support": 1369.0
+  },
+  "Fees or interest": {
+    "precision": 0.5946524064171123,
+    "recall": 0.6805385556915544,
+    "f1-score": 0.634703196347032,
+    "support": 817.0
+  },
+  "Fraud or scam": {
+    "precision": 0.5120910384068279,
+    "recall": 0.5590062111801242,
+    "f1-score": 0.534521158129176,
+    "support": 644.0
+  },
+  "Getting a credit card": {
+    "precision": 0.5380710659898477,
+    "recall": 0.4108527131782946,
+    "f1-score": 0.46593406593406594,
+    "support": 516.0
+  },
+  "Getting a line of credit": {
+    "precision": 0.0,
+    "recall": 0.0,
+    "f1-score": 0.0,
+    "support": 41.0
+  },
+  "Getting a loan": {
+    "precision": 0.0,
+    "recall": 0.0,
+    "f1-score": 0.0,
+    "support": 40.0
+  },
+  "Getting a loan or lease": {
+    "precision": 0.5625,
+    "recall": 0.24064171122994651,
+    "f1-score": 0.33707865168539325,
+    "support": 187.0
+  },
+  "Getting the loan": {
+    "precision": 0.6086956521739131,
+    "recall": 0.18181818181818182,
+    "f1-score": 0.28,
+    "support": 77.0
+  },
+  "Identity theft protection or other monitoring services": {
+    "precision": 0.0,
+    "recall": 0.0,
+    "f1-score": 0.0,
+    "support": 46.0
+  },
+  "Improper use of your report": {
+    "precision": 0.72316776658562,
+    "recall": 0.7194194885970975,
+    "f1-score": 0.7212887580114326,
+    "support": 2894.0
+  },
+  "Incorrect information on your report": {
+    "precision": 0.7178443909324919,
+    "recall": 0.835427135678392,
+    "f1-score": 0.7721852530034389,
+    "support": 20696.0
+  },
+  "Loan payment wasn't credited to your account": {
+    "precision": 0.0,
+    "recall": 0.0,
+    "f1-score": 0.0,
+    "support": 21.0
+  },
+  "Managing an account": {
+    "precision": 0.48860686472454573,
+    "recall": 0.7515527950310559,
+    "f1-score": 0.5922041601118686,
+    "support": 2254.0
+  },
+  "Managing the loan or lease": {
+    "precision": 0.4959349593495935,
+    "recall": 0.4142614601018676,
+    "f1-score": 0.4514338575393155,
+    "support": 589.0
+  },
+  "Managing, opening, or closing your mobile wallet account": {
+    "precision": 0.3626373626373626,
+    "recall": 0.24812030075187969,
+    "f1-score": 0.29464285714285715,
+    "support": 133.0
+  },
+  "Money was not available when promised": {
+    "precision": 0.45121951219512196,
+    "recall": 0.20903954802259886,
+    "f1-score": 0.2857142857142857,
+    "support": 177.0
+  },
+  "Opening an account": {
+    "precision": 0.6145251396648045,
+    "recall": 0.47413793103448276,
+    "f1-score": 0.5352798053527981,
+    "support": 464.0
+  },
+  "Other features, terms, or problems": {
+    "precision": 0.464524765729585,
+    "recall": 0.3894500561167228,
+    "f1-score": 0.4236874236874237,
+    "support": 891.0
+  },
+  "Other service problem": {
+    "precision": 0.25,
+    "recall": 0.011494252873563218,
+    "f1-score": 0.02197802197802198,
+    "support": 87.0
+  },
+  "Other transaction problem": {
+    "precision": 0.33653846153846156,
+    "recall": 0.22508038585209003,
+    "f1-score": 0.2697495183044316,
+    "support": 311.0
+  },
+  "Problem adding money": {
+    "precision": 1.0,
+    "recall": 0.023809523809523808,
+    "f1-score": 0.046511627906976744,
+    "support": 42.0
+  },
+  "Problem caused by your funds being low": {
+    "precision": 0.5755813953488372,
+    "recall": 0.339041095890411,
+    "f1-score": 0.4267241379310345,
+    "support": 292.0
+  },
+  "Problem getting a card or closing an account": {
+    "precision": 0.7032967032967034,
+    "recall": 0.463768115942029,
+    "f1-score": 0.5589519650655022,
+    "support": 138.0
+  },
+  "Problem when making payments": {
+    "precision": 0.5295857988165681,
+    "recall": 0.43605359317904996,
+    "f1-score": 0.47828991315965264,
+    "support": 821.0
+  },
+  "Problem with a company's investigation into an existing issue": {
+    "precision": 0.0,
+    "recall": 0.0,
+    "f1-score": 0.0,
+    "support": 85.0
+  },
+  "Problem with a credit reporting company's investigation into an existing problem": {
+    "precision": 0.6934040437520715,
+    "recall": 0.6199130778348478,
+    "f1-score": 0.6546023468057366,
+    "support": 10124.0
+  },
+  "Problem with a lender or other company charging your account": {
+    "precision": 0.3925925925925926,
+    "recall": 0.1162280701754386,
+    "f1-score": 0.1793570219966159,
+    "support": 456.0
+  },
+  "Problem with a purchase or transfer": {
+    "precision": 0.4444444444444444,
+    "recall": 0.19672131147540983,
+    "f1-score": 0.2727272727272727,
+    "support": 183.0
+  },
+  "Problem with a purchase shown on your statement": {
+    "precision": 0.6539379474940334,
+    "recall": 0.7988338192419825,
+    "f1-score": 0.7191601049868767,
+    "support": 1715.0
+  },
+  "Problem with additional add-on products or services": {
+    "precision": 0.0,
+    "recall": 0.0,
+    "f1-score": 0.0,
+    "support": 39.0
+  },
+  "Problem with customer service": {
+    "precision": 0.0,
+    "recall": 0.0,
+    "f1-score": 0.0,
+    "support": 67.0
+  },
+  "Problem with fraud alerts or security freezes": {
+    "precision": 0.7445378151260504,
+    "recall": 0.7432885906040269,
+    "f1-score": 0.7439126784214946,
+    "support": 596.0
+  },
+  "Problem with the payoff process at the end of the loan": {
+    "precision": 0.4,
+    "recall": 0.017241379310344827,
+    "f1-score": 0.03305785123966942,
+    "support": 116.0
+  },
+  "Problems at the end of the loan or lease": {
+    "precision": 0.5515873015873016,
+    "recall": 0.4161676646706587,
+    "f1-score": 0.47440273037542663,
+    "support": 334.0
+  },
+  "Received a loan you didn't apply for": {
+    "precision": 0.0,
+    "recall": 0.0,
+    "f1-score": 0.0,
+    "support": 26.0
+  },
+  "Struggling to pay mortgage": {
+    "precision": 0.7137518684603886,
+    "recall": 0.7403100775193798,
+    "f1-score": 0.7267884322678844,
+    "support": 1290.0
+  },
+  "Struggling to pay your bill": {
+    "precision": 0.5777777777777777,
+    "recall": 0.1897810218978102,
+    "f1-score": 0.2857142857142857,
+    "support": 137.0
+  },
+  "Struggling to pay your loan": {
+    "precision": 0.5021367521367521,
+    "recall": 0.4635108481262327,
+    "f1-score": 0.48205128205128206,
+    "support": 507.0
+  },
+  "Struggling to repay your loan": {
+    "precision": 0.6153846153846154,
+    "recall": 0.38009049773755654,
+    "f1-score": 0.4699300699300699,
+    "support": 442.0
+  },
+  "Threatened to contact someone or share information improperly": {
+    "precision": 0.5157232704402516,
+    "recall": 0.23563218390804597,
+    "f1-score": 0.3234714003944773,
+    "support": 348.0
+  },
+  "Took or threatened to take negative or legal action": {
+    "precision": 0.5152792413066386,
+    "recall": 0.36035372144436256,
+    "f1-score": 0.4241110147441457,
+    "support": 1357.0
+  },
+  "Trouble during payment process": {
+    "precision": 0.7165532879818595,
+    "recall": 0.8381962864721485,
+    "f1-score": 0.7726161369193154,
+    "support": 2639.0
+  },
+  "Trouble using the card": {
+    "precision": 0.5666666666666667,
+    "recall": 0.5246913580246914,
+    "f1-score": 0.5448717948717948,
+    "support": 162.0
+  },
+  "Trouble using your card": {
+    "precision": 0.5341365461847389,
+    "recall": 0.41304347826086957,
+    "f1-score": 0.4658493870402802,
+    "support": 322.0
+  },
+  "Unable to get your credit report or credit score": {
+    "precision": 0.7262969588550984,
+    "recall": 0.5493910690121786,
+    "f1-score": 0.6255778120184899,
+    "support": 739.0
+  },
+  "Unauthorized transactions or other transaction problem": {
+    "precision": 0.39285714285714285,
+    "recall": 0.19298245614035087,
+    "f1-score": 0.25882352941176473,
+    "support": 171.0
+  },
+  "Unexpected or other fees": {
+    "precision": 0.6153846153846154,
+    "recall": 0.04371584699453552,
+    "f1-score": 0.08163265306122448,
+    "support": 183.0
+  },
+  "Written notification about debt": {
+    "precision": 0.56519533231862,
+    "recall": 0.4710359408033827,
+    "f1-score": 0.5138376383763837,
+    "support": 2365.0
+  },
+  "Wrong amount charged or received": {
+    "precision": 0.0,
+    "recall": 0.0,
+    "f1-score": 0.0,
+    "support": 26.0
+  },
+  "accuracy": 0.650710609969922,
+  "macro avg": {
+    "precision": 0.4551247345473777,
+    "recall": 0.34165825261327093,
+    "f1-score": 0.36664437912901204,
+    "support": 70151.0
+  },
+  "weighted avg": {
+    "precision": 0.6383359165123579,
+    "recall": 0.650710609969922,
+    "f1-score": 0.6352082378743672,
+    "support": 70151.0
+  }
+}
