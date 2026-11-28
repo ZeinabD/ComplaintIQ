@@ -1,5 +1,7 @@
 [core]
     remote = myazure
 ['remote "myazure"']
-    url = azure://dvc
+    url = azure://dvc/complaintiq
     account_name = wut2026
+    read_timeout = 600
+    connection_timeout = 600
