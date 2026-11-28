@@ -1,0 +1,25 @@
+# Promotion rule for the ComplaintIQ champion model.
+# Decide every number here BEFORE any holdout evaluation, from baseline VALIDATION
+# results, and record the reasoning in ml/README_experiments.md.
+
+# Primary metric: mean of Product macro-F1 and Issue-group macro-F1 (computed by the
+# evaluation step as `primary_score`). Higher is better. It matters for the web app
+# because both predictions are shown to the user, and macro-F1 stops frequent classes
+# (credit reporting is ~50% of complaints) from hiding failures on small ones.
+primary_metric: primary_score
+higher_is_better: true
+
+# TODO: set from baseline validation results (for example a few points below the
+# baseline's validation score). Left empty on purpose: loading fails until you set it.
+quality_floor: null
+
+# Proposal: half a percentage point (absolute). Adjust once you know the noise level.
+min_improvement: 0.005
+
+# Guards: absolute minimums that must hold regardless of the primary score.
+guards: {}
+#  product_macro_f1: 0.70      # example
+
+# Protected metrics: the candidate may not drop more than this vs the champion.
+max_regression: {}
+#  product_macro_f1: 0.02      # example

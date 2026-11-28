@@ -1,0 +1,21 @@
+true,pred,count,share_of_true_class,same_group
+Problem with a credit reporting company's investigation into an existing problem,Incorrect information on your report,2740,0.27064401422362705,False
+Incorrect information on your report,Problem with a credit reporting company's investigation into an existing problem,1738,0.08397758020873598,False
+Attempts to collect debt not owed,Incorrect information on your report,953,0.16485037190797439,False
+Written notification about debt,Attempts to collect debt not owed,557,0.23551797040169134,False
+Incorrect information on your report,Attempts to collect debt not owed,556,0.026865094704290684,False
+Incorrect information on your report,Improper use of your report,415,0.020052183996907617,False
+Improper use of your report,Incorrect information on your report,390,0.13476157567380787,False
+Attempts to collect debt not owed,Written notification about debt,356,0.061581041342328315,False
+False statements or representation,Attempts to collect debt not owed,327,0.23886048210372535,False
+Took or threatened to take negative or legal action,Attempts to collect debt not owed,290,0.21370670596904937,False
+Attempts to collect debt not owed,Problem with a credit reporting company's investigation into an existing problem,277,0.04791558553883411,False
+Problem with a credit reporting company's investigation into an existing problem,Attempts to collect debt not owed,261,0.025780323982615566,False
+Written notification about debt,Incorrect information on your report,213,0.09006342494714588,False
+Struggling to pay mortgage,Trouble during payment process,204,0.15813953488372093,False
+Problem with a lender or other company charging your account,Managing an account,201,0.4407894736842105,False
+False statements or representation,Incorrect information on your report,189,0.13805697589481372,False
+Struggling to repay your loan,Dealing with your lender or servicer,175,0.39592760180995473,False
+Problem with a credit reporting company's investigation into an existing problem,Improper use of your report,166,0.016396681153694193,False
+Closing an account,Managing an account,162,0.2898032200357782,False
+Trouble during payment process,Struggling to pay mortgage,161,0.0610079575596817,False

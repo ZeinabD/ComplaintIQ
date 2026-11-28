@@ -1,0 +1,21 @@
+true,pred,count,share_of_true_class,same_group
+Problem with a credit reporting company's investigation into an existing problem,Incorrect information on your report,2985,0.2948439352034769,False
+Incorrect information on your report,Problem with a credit reporting company's investigation into an existing problem,1701,0.08218979512949362,False
+Attempts to collect debt not owed,Incorrect information on your report,985,0.1703857464106556,False
+Written notification about debt,Attempts to collect debt not owed,627,0.2651162790697674,False
+Incorrect information on your report,Attempts to collect debt not owed,617,0.02981252415925783,False
+Improper use of your report,Incorrect information on your report,520,0.1796821008984105,False
+False statements or representation,Attempts to collect debt not owed,413,0.30168005843681517,False
+Incorrect information on your report,Improper use of your report,402,0.019424043293390026,False
+Took or threatened to take negative or legal action,Attempts to collect debt not owed,341,0.25128960943257184,False
+Attempts to collect debt not owed,Written notification about debt,311,0.05379692094793288,False
+Problem with a credit reporting company's investigation into an existing problem,Attempts to collect debt not owed,277,0.02736072698538127,False
+Problem with a lender or other company charging your account,Managing an account,244,0.5350877192982456,False
+Struggling to pay mortgage,Trouble during payment process,232,0.17984496124031008,False
+Written notification about debt,Incorrect information on your report,224,0.09471458773784355,False
+Attempts to collect debt not owed,Problem with a credit reporting company's investigation into an existing problem,218,0.037709738799515655,False
+Closing an account,Managing an account,211,0.3774597495527728,False
+Struggling to repay your loan,Dealing with your lender or servicer,198,0.4479638009049774,False
+False statements or representation,Incorrect information on your report,194,0.14170927684441198,False
+Communication tactics,Attempts to collect debt not owed,173,0.12683284457478006,False
+Problem with a credit reporting company's investigation into an existing problem,Improper use of your report,171,0.016890557092058476,False

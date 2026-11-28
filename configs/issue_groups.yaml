@@ -1,0 +1,34 @@
+# Issue grouping rules for ComplaintIQ (dataset v2 "corrected labels").
+#
+# Step 1: variants.  CFPB words the same issue differently per product, and text alone
+#         cannot tell the wordings apart, so each variant maps to one canonical name.
+# Step 2: threshold. After merging, canonical issues with fewer than min_train_count
+#         examples in the Issue TRAINING split become `other_label`. Counts come from
+#         training IDs only (never validation or holdout), so the rule is leak-free.
+# Step 3: extra_merges (empty for now). Fill it ONCE after reading the diagnostics
+#         (confused pairs), then freeze. Each entry needs a short reason.
+#
+# Any change to this file changes the dataset: record it in ml/README_data.md and
+# bump `version`.
+
+version: 1
+
+min_train_count: 1500        # about 35 groups plus Other on the full export (checked on counts)
+other_label: "Other"
+
+merge_map:
+  "Closing your account": "Closing an account"
+  "Trouble using the card": "Trouble using your card"
+  "Struggling to repay your loan": "Struggling to pay your loan"
+  "Getting the loan": "Getting a loan"
+  "Getting a loan or lease": "Getting a loan"
+  "Problem with an overdraft": "Problem with overdraft"
+  "Was approved for a loan, but didn't receive money": "Was approved for a loan, but didn't receive the money"
+  "Advertising": "Advertising and marketing, including promotional offers"
+  "Confusing or misleading advertising or marketing": "Advertising and marketing, including promotional offers"
+  "Identity theft protection or other monitoring services": "Credit monitoring or identity theft protection services"
+  "Unexpected or other fees": "Charged fees or interest you didn't expect"
+
+# extra_merges:   # <- fill after diagnostics, e.g.
+#   "<raw or canonical issue>": "<target group>"   # reason: confused with X in N% of cases
+extra_merges: {}

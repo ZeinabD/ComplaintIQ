@@ -1,0 +1,64 @@
+raw_issue,group,train_count,renamed
+"Advertising and marketing, including promotional offers","Advertising and marketing, including promotional offers",1774,False
+Confusing or misleading advertising or marketing,"Advertising and marketing, including promotional offers",197,True
+Applying for a mortgage or refinancing an existing mortgage,Applying for a mortgage or refinancing an existing mortgage,3086,False
+Attempts to collect debt not owed,Attempts to collect debt not owed,23124,False
+Charged fees or interest you didn't expect,Charged fees or interest you didn't expect,1334,False
+Unexpected or other fees,Charged fees or interest you didn't expect,730,True
+Closing an account,Closing an account,2236,False
+Closing your account,Closing an account,2053,True
+Closing on a mortgage,Closing on a mortgage,2227,False
+Communication tactics,Communication tactics,5457,False
+Credit monitoring or identity theft protection services,Credit monitoring or identity theft protection services,1408,False
+Identity theft protection or other monitoring services,Credit monitoring or identity theft protection services,184,True
+Dealing with your lender or servicer,Dealing with your lender or servicer,5295,False
+False statements or representation,False statements or representation,5478,False
+Fees or interest,Fees or interest,3267,False
+Fraud or scam,Fraud or scam,2575,False
+Getting a credit card,Getting a credit card,2062,False
+Improper use of your report,Improper use of your report,11576,False
+Incorrect information on your report,Incorrect information on your report,82784,False
+Managing an account,Managing an account,9018,False
+Managing the loan or lease,Managing the loan or lease,2357,False
+Opening an account,Opening an account,1856,False
+Threatened to contact someone or share information improperly,Other,1391,True
+Problems at the end of the loan or lease,Other,1335,True
+Other transaction problem,Other,1243,True
+Problem caused by your funds being low,Other,1168,True
+Getting a loan or lease,Other,748,True
+Problem with a purchase or transfer,Other,734,True
+Money was not available when promised,Other,708,True
+Unauthorized transactions or other transaction problem,Other,686,True
+Problem getting a card or closing an account,Other,550,True
+Struggling to pay your bill,Other,546,True
+"Managing, opening, or closing your mobile wallet account",Other,531,True
+Problem with the payoff process at the end of the loan,Other,462,True
+Other service problem,Other,349,True
+Problem with a company's investigation into an existing issue,Other,340,True
+Getting the loan,Other,306,True
+Problem with customer service,Other,269,True
+Confusing or missing disclosures,Other,253,True
+Problem adding money,Other,170,True
+Getting a line of credit,Other,164,True
+Getting a loan,Other,159,True
+Problem with additional add-on products or services,Other,155,True
+Can't contact lender or servicer,Other,147,True
+Can't stop withdrawals from your bank account,Other,111,True
+Received a loan you didn't apply for,Other,107,True
+Wrong amount charged or received,Other,104,True
+Loan payment wasn't credited to your account,Other,86,True
+"Other features, terms, or problems","Other features, terms, or problems",3563,False
+Problem when making payments,Problem when making payments,3285,False
+Problem with a credit reporting company's investigation into an existing problem,Problem with a credit reporting company's investigation into an existing problem,40496,False
+Problem with a lender or other company charging your account,Problem with a lender or other company charging your account,1825,False
+Problem with a purchase shown on your statement,Problem with a purchase shown on your statement,6862,False
+Problem with fraud alerts or security freezes,Problem with fraud alerts or security freezes,2384,False
+Struggling to pay mortgage,Struggling to pay mortgage,5161,False
+Struggling to pay your loan,Struggling to pay your loan,2027,False
+Struggling to repay your loan,Struggling to pay your loan,1766,True
+Took or threatened to take negative or legal action,Took or threatened to take negative or legal action,5430,False
+Trouble during payment process,Trouble during payment process,10556,False
+Trouble using your card,Trouble using your card,1286,False
+Trouble using the card,Trouble using your card,648,True
+Unable to get your credit report or credit score,Unable to get your credit report or credit score,2954,False
+Written notification about debt,Written notification about debt,9458,False

@@ -1,0 +1,21 @@
+true,pred,count,share_of_true_class,same_group
+Incorrect information on your report,Problem with a credit reporting company's investigation into an existing problem,2723,0.13157131812910708,False
+Problem with a credit reporting company's investigation into an existing problem,Incorrect information on your report,1188,0.11734492295535362,False
+Incorrect information on your report,Attempts to collect debt not owed,909,0.043921530730575954,False
+Incorrect information on your report,Improper use of your report,902,0.043583301120989563,False
+Attempts to collect debt not owed,Written notification about debt,751,0.12990832035979935,False
+Attempts to collect debt not owed,False statements or representation,608,0.10517211555094275,False
+Incorrect information on your report,Unable to get your credit report or credit score,467,0.022564746810977965,False
+Incorrect information on your report,False statements or representation,408,0.019713954387321223,False
+Incorrect information on your report,Getting a credit card,389,0.01879590258987244,False
+Incorrect information on your report,Credit monitoring or identity theft protection services,374,0.018071124855044453,False
+Problem with a credit reporting company's investigation into an existing problem,Problem when making payments,357,0.0352627419992098,False
+Incorrect information on your report,Written notification about debt,334,0.01613838422883649,False
+Problem with a credit reporting company's investigation into an existing problem,Attempts to collect debt not owed,327,0.0322994863690241,False
+Problem with a credit reporting company's investigation into an existing problem,Written notification about debt,321,0.03170683524298696,False
+Problem with a credit reporting company's investigation into an existing problem,Improper use of your report,310,0.030620308178585538,False
+Attempts to collect debt not owed,Incorrect information on your report,305,0.05275903822868016,False
+Attempts to collect debt not owed,Took or threatened to take negative or legal action,298,0.05154817505621865,False
+Problem with a credit reporting company's investigation into an existing problem,Unable to get your credit report or credit score,284,0.02805215329909127,False
+Managing an account,Problem with a lender or other company charging your account,260,0.11535048802129548,False
+Attempts to collect debt not owed,Communication tactics,243,0.04203425012973534,False
