@@ -14,10 +14,14 @@ stages:
     outs:
     - data/splits
   prepare_v2:
-    cmd: python src/data/prepare_v2.py
+    cmd: python -m src.data.prepare_v2
     deps:
+    - configs/issue_groups.yaml
     - data/processed/complaints_v1.csv
     - data/splits
+    - src/data/issue_groups.py
     - src/data/prepare_v2.py
     outs:
     - data/processed/complaints_v2.csv
+    - artifacts/issue_group_map.json:
+        cache: false

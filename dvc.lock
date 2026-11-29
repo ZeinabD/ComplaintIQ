@@ -34,8 +34,12 @@ stages:
       size: 7925559
       nfiles: 7
   prepare_v2:
-    cmd: python src/data/prepare_v2.py
+    cmd: python -m src.data.prepare_v2
     deps:
+    - path: configs/issue_groups.yaml
+      hash: md5
+      md5: fe86d5bc4a81f6bdaeff4f857dd0b2f2
+      size: 1865
     - path: data/processed/complaints_v1.csv
       hash: md5
       md5: 3b993b3cd279bda6f3576d515b981523
@@ -45,12 +49,20 @@ stages:
       md5: 21bffe91939750a2b970c208d9f240a1.dir
       size: 7925559
       nfiles: 7
+    - path: src/data/issue_groups.py
+      hash: md5
+      md5: 3414d6f9f48ad90936bd18ec8f5081ae
+      size: 5269
     - path: src/data/prepare_v2.py
       hash: md5
-      md5: 2c836c430c8b1dca9bfa675bc85da32c
-      size: 2595
+      md5: 7c56b83bd934add77a1429abbb71fe05
+      size: 4896
     outs:
+    - path: artifacts/issue_group_map.json
+      hash: md5
+      md5: 6b592228b33b9aa20af7d6294a872945
+      size: 7576
     - path: data/processed/complaints_v2.csv
       hash: md5
-      md5: 460494a50ed0b20c14864158e3dc0e1c
-      size: 515732608
+      md5: 3ed8817eafbaee9410cb9fe7989cca3a
+      size: 533443953
