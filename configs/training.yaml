@@ -19,7 +19,7 @@ issue:                      # trained on the grouped target (Issue_group)
   C: 1.0
   max_iter: 300
   solver: lbfgs
-  class_weight: balanced    # macro-F1 is the primary metric; set to null for the unweighted baseline
+  class_weight: null    # macro-F1 is the primary metric; set to null for the unweighted baseline
 
 decoding:
   min_pair_count: 5         # a (group, product) pair must appear this often in training to be "valid"

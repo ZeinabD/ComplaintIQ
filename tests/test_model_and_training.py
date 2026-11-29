@@ -88,7 +88,9 @@ def test_load_frames_rejects_a_dataset_without_groups(trainable):
     path = trainable / "data" / "processed" / "complaints_v2.csv"
     pd.read_csv(path).drop(columns=["Issue_group"]).to_csv(path, index=False)
     with pytest.raises(ValueError, match="dataset v2"):
-        frames_for(trainable)
+        frames_for(trainable, issue_labels="group")
+    with pytest.raises(ValueError, match="group map"):
+        frames_for(trainable)   # auto -> raw labels, which need the frozen group map to score
 
 
 def test_train_save_load_predict_roundtrip(trainable, tmp_path):

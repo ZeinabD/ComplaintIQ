@@ -1,6 +1,7 @@
 """Model-registry operations for the "champion" alias (used by the CT workflow).
 
     python -m src.registry.registry_ops version  --alias champion      # prints version or "none"
+    python -m src.registry.registry_ops info     --alias champion      # version + dataset version it was trained on
     python -m src.registry.registry_ops promote  --version 7           # candidate -> champion
     python -m src.registry.registry_ops rollback                        # swap champion <-> previous_champion
 
@@ -49,6 +50,12 @@ def get_alias_version(client, name: str, alias: str) -> Optional[str]:
     return str(aliases[alias]) if alias in aliases else None
 
 
+def get_dataset_version(client, name: str, version: str) -> Optional[str]:
+    """The dataset version the model version was trained on (recorded by the training run)."""
+    run = client.get_run(client.get_model_version(name, str(version)).run_id)
+    return run.data.tags.get("dataset_version") or run.data.params.get("dataset_version")
+
+
 def promote(client, name: str, version: str) -> Optional[str]:
     """Point "champion" at `version`; remember the old champion as "previous_champion"."""
     version = str(version)
@@ -89,6 +96,8 @@ def main(argv=None) -> int:
     sub = ap.add_subparsers(dest="cmd", required=True)
     v = sub.add_parser("version")
     v.add_argument("--alias", default=CHAMPION)
+    i = sub.add_parser("info")
+    i.add_argument("--alias", default=CHAMPION)
     p = sub.add_parser("promote")
     p.add_argument("--version", required=True)
     sub.add_parser("rollback")
@@ -105,6 +114,14 @@ def main(argv=None) -> int:
         found = get_alias_version(client, args.name, args.alias)
         print(found or "none")
         _github_output(**{f"{args.alias}_version": found or "", f"has_{args.alias}": "true" if found else "false"})
+    elif args.cmd == "info":
+        found = get_alias_version(client, args.name, args.alias)
+        data_version = get_dataset_version(client, args.name, found) if found else None
+        print(f"{found or 'none'} {data_version or ''}".strip())
+        _github_output(**{
+            f"{args.alias}_version": found or "", f"has_{args.alias}": "true" if found else "false",
+            f"{args.alias}_dataset_version": data_version or "",
+        })
     elif args.cmd == "promote":
         old = promote(client, args.name, args.version)
         print(f"champion: {old or 'none'} -> {args.version}")

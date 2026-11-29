@@ -1,189 +1,80 @@
-
-# ComplaintIQ — Dataset Documentation
-
-## 1. Dataset Source
-
-- **Dataset:** CFPB Consumer Complaint Database
-- **Source:** Consumer Financial Protection Bureau (CFPB)
-- **Snapshot period:** May 2018 – April 2021
-- **Original format:** CSV
-- **Original file:** `CCDB_Export_2_May_2018_through_April_2021.csv`
-- **License/source terms:** To be verified from the official CFPB dataset documentation before final submission.
-
-## 2. Dataset Version 1
-
-Dataset v1 represents the initial CFPB snapshot used for ComplaintIQ.
-
-### Raw dataset
-
-- Total records: 1,041,632
-
-### Processed dataset
-
-The preparation script (`src/data/prepare.py`) performs the following operations:
-
-1. Selects the five required columns:
-   - Complaint ID
-   - Date received
-   - Product
-   - Issue
-   - Consumer complaint narrative
-2. Removes records with missing narratives.
-3. Removes records with missing Product or Issue labels.
-4. Removes duplicate Complaint IDs.
-5. Trims whitespace and normalizes repeated whitespace in narratives.
-6. Removes empty narratives.
-
-### Processing results
-
-- Final records: 439,860
-- Product categories: 9
-- Issue categories: 80
-- Missing values: 0
-- Duplicate Complaint IDs: 0
-- Empty narratives: 0
-
-### Text statistics
-
-- Average narrative length: approximately 189 words.
-- Median narrative length: 122 words.
-- Narratives with five words or fewer: 1,373 (0.31%).
-
-## 3. Label Distribution and Class Imbalance
-
-The Product classification task contains 9 categories.
-
-The Issue classification task contains 80 categories and has a more pronounced class imbalance.
-
-Some Issue categories have very few examples. Training a classifier on extremely rare categories may produce unreliable predictions.
-
-For the initial Issue classifier, we use a minimum threshold of 100 examples in the development period.
-
-- Eligible Issue categories: 63
-- Excluded Issue categories: 17
-- Complaints in eligible development categories: 350,752
-
-This filtering is applied only when preparing the Issue classification partitions. The original processed dataset retains all 80 Issue categories.
-
-The Product classifier retains all 9 categories.
-
-## 4. Dataset Splitting
-
-Splitting is implemented in `src/data/split.py`.
-
-### 4.1 Chronological development and holdout split
-
-The dataset covers complaints received between May 1, 2018 and April 30, 2021.
-
-To evaluate performance on future complaints, we use a chronological split:
-
-- **Cutoff date:** November 17, 2020
-- **Development period:** Before November 17, 2020
-- **Holdout period:** November 17, 2020 onward
-
-| Partition | Complaints | Percentage |
-|---|---:|---:|
-| Development | 351,410 | 79.89% |
-| Holdout | 88,450 | 20.11% |
-| Total | 439,860 | 100% |
-
-The holdout is reserved for final evaluation and candidate-versus-champion comparison. It must not be used for model training or hyperparameter tuning.
-
-### 4.2 Training and validation split
-
-The development period is divided into:
-
-- 80% training
-- 20% validation
-
-We use `train_test_split` with `stratify` to preserve the target-label proportions in each task's training and validation partitions.
-
-The random seed is fixed at 42 for reproducibility.
-
-Product and Issue have separate stratified training and validation partitions because they are different prediction targets.
-
-Both tasks use the same chronological holdout period.
-
-### 4.3 Product classification partitions
-
-All 9 Product categories are retained.
-
-| Partition | Complaints |
-|---|---:|
-| Training | 281,128 |
-| Validation | 70,282 |
-| Holdout | 88,450 |
-
-### 4.4 Issue classification partitions
-
-Only the 63 Issue categories with at least 100 development examples are retained.
-
-| Partition | Complaints |
-|---|---:|
-| Training | 280,601 |
-| Validation | 70,151 |
-| Holdout | 88,319 |
-
-The Issue holdout contains fewer complaints than the complete chronological holdout because complaints belonging to the 17 excluded Issue categories are not included in this classification task.
-
-### 4.5 Split validation
-
-The splitting script checks that:
-
-- No complaint ID appears in multiple partitions of the same classification task.
-- All Product complaints are assigned to exactly one Product partition.
-- All complaints belonging to eligible Issue categories are assigned to exactly one Issue partition.
-- The Product and Issue tasks use the same chronological cutoff.
-
-The generated split files contain Complaint IDs rather than duplicated complaint narratives. The original processed dataset remains the source of the text and labels.
-
-## 5. Dataset Files and Versioning
-
-| Dataset | Description |
-|---|---|
-| Raw v1 | Original CFPB CSV snapshot |
-| Processed v1 | Cleaned dataset with 439,860 complaints |
-| Product splits | Training, validation, and holdout IDs |
-| Issue splits | Training, validation, and holdout IDs |
-
-DVC tracks the raw dataset and the reproducible preparation and splitting pipeline.
-
-Generated split files are stored as a DVC-managed directory under `data/splits/`.
-
-## 6. Dataset Version 2
-
-Dataset v2 has not yet been created.
-
-The planned change is to introduce a later CFPB data snapshot or another documented, meaningful dataset update.
-
-The exact period, processing changes, and split strategy will be recorded when v2 is prepared.
-
-## 7. Reproducibility
-
-The data workflow is implemented in:
-
-- `src/data/prepare.py`
-- `src/data/validate.py`
-- `src/data/analyze_dates.py`
-- `src/data/split.py`
-
-The DVC pipeline is defined in `dvc.yaml` and its execution state is recorded in `dvc.lock`.
-
-The pipeline currently contains two stages:
-
-1. `prepare`: creates the cleaned processed dataset.
-2. `split`: generates the Product and Issue classification partitions.
-
-The pipeline can be reproduced using:
-
-```bash
-dvc repro
+# ComplaintIQ – data
+
+## Source
+CFPB Consumer Complaint Database, export `CCDB_Export_2_May_2018_through_April_2021.csv`
+(complaints received May 2018 to April 2021), downloaded from the CFPB website. It is public
+U.S. government data. Narratives are published by the CFPB with personal information already
+scrubbed (redacted as `XXXX`). Usage terms: see the CFPB page the export came from
+(https://files.consumerfinance.gov/f/documents/CCDB_Export_2_May_2018_through_April_2021.zip); cite the CFPB as the source.
+
+The export has 1,041,632 rows. Only 439,860 contain a consumer narrative, and only those can
+be used for text classification.
+
+## What is stored where
+| Data | Where | Why |
+|---|---|---|
+| Raw export (783 MB) | DVC pointer in Git (`data/raw/*.dvc`); **not uploaded to Azure** (public file, 783 MB, not needed by training or CT) | re-download from the CFPB if the raw step must be re-run |
+| `data/processed/complaints_v1.csv`, `data/splits/` | DVC, Azure Blob remote | dataset v1 |
+| `data/processed/complaints_v2.csv` | DVC, Azure Blob remote | dataset v2 |
+| `artifacts/issue_group_map.json`, `configs/issue_groups.yaml` | Git (small, human-readable) | the label grouping of v2 |
+
+Azure remote: container `dvc`, path `complaintiq`, in the course storage account. The access
+token (SAS) is never committed: locally it lives in `.dvc/config.local` (git-ignored), in CI
+in a GitHub secret.
+
+## Pipeline (`dvc.yaml`)
+1. `prepare` (`src/data/prepare.py`): keeps rows that have a narrative -> `complaints_v1.csv`
+   (439,860 rows; columns: Complaint ID, Date received, Product, Issue, narrative).
+2. `split` (`src/data/split.py`): writes the frozen split files to `data/splits/`.
+3. `prepare_v2` (`python -m src.data.prepare_v2`): adds `Issue_eligible` and `Issue_group` ->
+   `complaints_v2.csv`, and writes `artifacts/issue_group_map.json`. No rows are removed.
+
+## Splits (identical in v1 and v2)
+- **Chronological holdout:** complaints received from 17 Nov 2020. Used once, for the final
+  evaluation only. Never used to choose a model, a threshold or the grouping.
+- **Development period:** randomly split 80/20 into train and validation, separately for each
+  task (so the Product and Issue splits are different draws).
+
+| Split | Product | Issue |
+|---|---|---|
+| Train | 281,128 | 280,601 |
+| Validation | 70,282 | 70,151 |
+| Holdout | 88,450 | 88,319 |
+
+Issue uses 63 of 80 raw Issue categories: those with at least 100 examples in the development
+period. The 17 rarer categories (789 complaints) are flagged `Issue_eligible = False` and kept
+in the table, so no row is ever deleted.
+
+## Dataset versions
+| Version | Git tag | Content | DVC identifiers (md5) |
+|---|---|---|---|
+| v1 | `dataset-v1` | Raw Product and Issue labels; 63 eligible Issues | `complaints_v1.csv` `3b993b3cd279bda6f3576d515b981523`; `data/splits` `21bffe91939750a2b970c208d9f240a1.dir` (7 files) |
+| v2 | `dataset-v2` (commit `cf74def`) | v1 + `Issue_eligible` + **grouped Issue labels**: 63 raw Issues -> 32 groups | `complaints_v2.csv` `3ed8817eafbaee9410cb9fe7989cca3a`; group map `6b592228b33b9aa20af7d6294a872945`; same `complaints_v1.csv` and splits as v1 |
+
+Raw export: md5 `b83423c47a4833950604d5934b19ff74` (782,853,241 bytes).
+
+### Why v2 exists (the documented change)
+Issue models plateaued at about 0.37-0.39 macro-F1 with three different algorithms, so the
+limit was the labels. Diagnostics showed that the most confused Issue pairs are near-duplicate
+wordings of the same problem (for example "Closing your account" vs "Closing an account") and
+that small classes have very low F1. v2 therefore:
+1. merges near-duplicate wordings (rules in `configs/issue_groups.yaml`), then
+2. maps every Issue with fewer than 1,500 training examples to `Other`.
+
+Result: 32 groups (31 named + `Other`); `Other` is 4.57% of Issue training rows. The group map
+is derived from the Issue **training** rows only, so nothing from validation or the holdout
+influenced it. The Product labels are unchanged.
+
+## How to get a version
+```powershell
+git checkout dataset-v2          # or dataset-v1
+python -m dvc pull data/processed/complaints_v2.csv data/splits    # v1: complaints_v1.csv
 ```
+Pull only these targets: the raw export is not in the remote. `python -m dvc repro` rebuilds
+`prepare_v2` from v1 and the splits. Validate any release with
+`python -m src.data.validate_release` (columns, nulls, unique IDs, split overlap, chronology,
+label validity).
 
-The following metadata will be added as the workflow develops:
-
-- Git commit or release tag
-- DVC dataset hashes
-- Dataset split identifiers
-- Processing configuration
-- Model training and evaluation references
+## Data handling
+- Complaint text is never written to reports, logs or MLflow; only counts and metrics are.
+- Data files are never committed to Git; only DVC pointers are.

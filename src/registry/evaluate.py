@@ -8,7 +8,11 @@ like with like. The metric names match configs/promotion_rule.yaml.
         --data data/processed/complaints_v2.csv --splits-dir data/splits \
         --split validation --out reports/champion_metrics.json
 
-The chronological holdout is refused unless --allow-holdout is passed (final evaluation only).
+Truth labels are always the Issue GROUPS (common taxonomy), so a model trained on v1 labels
+and one trained on v2 labels are scored on the same observations and the same classes.
+
+The chronological holdout is the held-out set for the promotion gates (champion and candidate
+are both scored on it), so it is refused unless --allow-holdout is passed. Never use it to tune.
 """
 from __future__ import annotations
 
@@ -18,7 +22,7 @@ from pathlib import Path
 
 import numpy as np
 import pandas as pd
-from sklearn.metrics import f1_score
+from sklearn.metrics import f1_score, precision_recall_fscore_support
 
 from src.registry.promotion import compute_primary_score
 
@@ -28,13 +32,28 @@ def _macro_f1(y_true, y_pred) -> float:
     return float(f1_score(y_true, y_pred, labels=labels, average="macro", zero_division=0))
 
 
-def compute_metrics(predict_fn, product_frame: pd.DataFrame, issue_frame: pd.DataFrame) -> dict:
-    """predict_fn(list[str]) -> DataFrame with product, issue_group, issue_top3 columns."""
+def _per_class(y_true, y_pred) -> pd.DataFrame:
+    labels = sorted(set(y_true) | set(y_pred))
+    p, r, f, support = precision_recall_fscore_support(y_true, y_pred, labels=labels, zero_division=0)
+    return (
+        pd.DataFrame({"class": labels, "support": support, "precision": p, "recall": r, "f1": f})
+        .sort_values("support", ascending=False)
+        .reset_index(drop=True)
+    )
+
+
+def evaluate_with_tables(predict_fn, product_frame: pd.DataFrame, issue_frame: pd.DataFrame):
+    """predict_fn(list[str]) -> DataFrame with product, issue_group, issue_top3 columns.
+
+    Returns (metrics, tables): tables has per-class precision/recall/F1 for Product and
+    Issue group (counts and scores only, never complaint text).
+    """
     p_out = predict_fn(product_frame["text"].tolist())
     i_out = predict_fn(issue_frame["text"].tolist())
 
+    truth_col = "group" if "group" in issue_frame.columns else "label"
     y_p, hat_p = product_frame["label"].to_numpy(), p_out["product"].to_numpy()
-    y_i, hat_i = issue_frame["label"].to_numpy(), i_out["issue_group"].to_numpy()
+    y_i, hat_i = issue_frame[truth_col].to_numpy(), i_out["issue_group"].to_numpy()
     top3 = [y in set(row) for y, row in zip(y_i, i_out["issue_top3"])]
 
     metrics = {
@@ -47,7 +66,12 @@ def compute_metrics(predict_fn, product_frame: pd.DataFrame, issue_frame: pd.Dat
         "n_issue_rows": int(len(y_i)),
     }
     metrics["primary_score"] = compute_primary_score(metrics)
-    return metrics
+    tables = {"per_class_product": _per_class(y_p, hat_p), "per_class_issue_group": _per_class(y_i, hat_i)}
+    return metrics, tables
+
+
+def compute_metrics(predict_fn, product_frame: pd.DataFrame, issue_frame: pd.DataFrame) -> dict:
+    return evaluate_with_tables(predict_fn, product_frame, issue_frame)[0]
 
 
 def main(argv=None) -> int:
@@ -55,6 +79,9 @@ def main(argv=None) -> int:
     ap.add_argument("--model-uri", required=True)
     ap.add_argument("--data", default="data/processed/complaints_v2.csv")
     ap.add_argument("--splits-dir", default="data/splits")
+    ap.add_argument("--group-map", default="artifacts/issue_group_map.json",
+                    help="frozen map used to put every dataset version's Issue labels in the common groups")
+    ap.add_argument("--tables-dir", default="", help="also write per-class report CSVs here")
     ap.add_argument("--split", choices=["validation", "holdout"], default="validation")
     ap.add_argument("--allow-holdout", action="store_true")
     ap.add_argument("--max-rows", type=int, default=0, help="score a random subset (smoke test)")
@@ -70,13 +97,20 @@ def main(argv=None) -> int:
     from src.training.data import load_frames
 
     configure_mlflow()
-    frames = load_frames(args.data, args.splits_dir, splits=("train", args.split), max_rows=args.max_rows)
+    frames = load_frames(
+        args.data, args.splits_dir, splits=(args.split,), max_rows=args.max_rows,
+        issue_labels="auto", group_map_path=args.group_map,
+    )
     model = mlflow.pyfunc.load_model(args.model_uri)
 
     def predict(texts):
         return model.predict(pd.DataFrame({"text": texts}))
 
-    metrics = compute_metrics(predict, frames["product"][args.split], frames["issue"][args.split])
+    metrics, tables = evaluate_with_tables(predict, frames["product"][args.split], frames["issue"][args.split])
+    if args.tables_dir:
+        Path(args.tables_dir).mkdir(parents=True, exist_ok=True)
+        for name, table in tables.items():
+            table.to_csv(Path(args.tables_dir) / f"{name}.csv", index=False)
     metrics.update({"split": args.split, "model_uri": args.model_uri})
     text = json.dumps(metrics, indent=2)
     print(text)

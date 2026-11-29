@@ -3,7 +3,10 @@
     python -m src.training.train --dataset-version v2
 
 What it does
-  1. loads the dataset version and the frozen splits (holdout is never read here);
+  1. loads the dataset version and the frozen splits (holdout is never read here).
+     v2 (and later) trains the Issue model on the grouped labels; v1 trains it on the raw
+     63 Issue categories and sums class probabilities into the same groups at prediction time,
+     so every version of the model has the same input/output contract;
   2. fits the Product and Issue-group pipelines with configs/training.yaml;
   3. scores the validation split (primary_score = mean of the two macro-F1 values);
   4. logs params, metrics, Git SHA, dataset version and DVC hashes to MLflow;
@@ -35,9 +38,9 @@ if str(PROJECT_ROOT) not in sys.path:
 
 from src.models.decoding import build_valid_pairs  # noqa: E402
 from src.models.predictor import ComplaintIQPredictor  # noqa: E402
-from src.registry.evaluate import compute_metrics  # noqa: E402
+from src.registry.evaluate import evaluate_with_tables  # noqa: E402
 from src.tracking.mlflow_config import COMBINED_EXPERIMENT  # noqa: E402
-from src.training.data import load_frames  # noqa: E402
+from src.training.data import detect_issue_labels, load_frames, load_group_map  # noqa: E402
 
 REGISTERED_NAME = "complaintiq-model"
 
@@ -62,16 +65,29 @@ def build_pipeline(cfg: dict, task: str) -> Pipeline:
     ])
 
 
-def fit_predictor(frames: dict, cfg: dict) -> ComplaintIQPredictor:
-    """Fit both pipelines on the training split and build the combined predictor."""
+def fit_predictor(frames: dict, cfg: dict, issue_labels: str = "group", group_map: dict | None = None) -> ComplaintIQPredictor:
+    """Fit both pipelines on the training split and build the combined predictor.
+
+    issue_labels="raw" needs the frozen group map: it maps each raw Issue to its group.
+    """
     p_train, i_train = frames["product"]["train"], frames["issue"]["train"]
     product = build_pipeline(cfg, "product").fit(p_train["text"], p_train["label"])
     issue = build_pipeline(cfg, "issue").fit(i_train["text"], i_train["label"])
+
+    class_to_group = None
+    if issue_labels == "raw":
+        if group_map is None:
+            raise ValueError("issue_labels='raw' needs the group map.")
+        other = group_map["other_label"]
+        class_to_group = {c: group_map["mapping"].get(c, other) for c in issue.classes_}
+        group_classes = sorted(set(class_to_group.values()))
+    else:
+        group_classes = list(issue.classes_)
     V = build_valid_pairs(
-        i_train["product"], i_train["label"], product.classes_, issue.classes_,
+        i_train["product"], i_train["group"], product.classes_, group_classes,
         cfg["decoding"]["min_pair_count"],
     )
-    return ComplaintIQPredictor(product, issue, V)
+    return ComplaintIQPredictor(product, issue, V, class_to_group)
 
 
 def flat_params(cfg: dict) -> dict:
@@ -95,7 +111,9 @@ def _write_github_output(**values):
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--dataset-version", required=True, help="label recorded on the run, e.g. v2 (the Git tag dataset-<v>)")
-    ap.add_argument("--data", default="data/processed/complaints_v2.csv")
+    ap.add_argument("--data", default="", help="default: data/processed/complaints_<dataset-version>.csv")
+    ap.add_argument("--issue-labels", choices=["auto", "group", "raw"], default="auto",
+                    help="auto: grouped labels when the dataset has Issue_group (v2+), else raw (v1)")
     ap.add_argument("--splits-dir", default="data/splits")
     ap.add_argument("--group-map", default="artifacts/issue_group_map.json")
     ap.add_argument("--config", default="configs/training.yaml")
@@ -116,7 +134,13 @@ def main(argv=None) -> int:
     from src.tracking.reproducibility import log_reproducibility
 
     cfg = load_training_config(args.config)
-    frames = load_frames(args.data, args.splits_dir, splits=("train", "validation"), max_rows=args.max_rows)
+    data_path = args.data or f"data/processed/complaints_{args.dataset_version}.csv"
+    issue_labels = detect_issue_labels(data_path) if args.issue_labels == "auto" else args.issue_labels
+    group_map = load_group_map(args.group_map)
+    frames = load_frames(
+        data_path, args.splits_dir, splits=("train", "validation"), max_rows=args.max_rows,
+        issue_labels=issue_labels, group_map_path=args.group_map,
+    )
     print({t: {s: len(f) for s, f in by.items()} for t, by in frames.items()})
 
     configure_mlflow()
@@ -128,26 +152,29 @@ def main(argv=None) -> int:
         mlflow.set_tags({
             "task": "combined",
             "model_type": "tfidf_logistic_regression",
-            "issue_target": "Issue_group",
+            "issue_target": "Issue_group" if issue_labels == "group" else "Issue_raw_mapped_to_groups",
             "evaluation_split": "validation",
             "smoke_test": str(bool(args.max_rows)).lower(),
         })
         mlflow.log_params(flat_params(cfg))
         mlflow.log_params({
+            "issue_labels": issue_labels,
             "product_train_rows": len(frames["product"]["train"]),
             "issue_train_rows": len(frames["issue"]["train"]),
         })
         log_reproducibility(mlflow, dataset_version=args.dataset_version, repo_root=PROJECT_ROOT)
 
         print("Training...")
-        predictor = fit_predictor(frames, cfg)
+        predictor = fit_predictor(frames, cfg, issue_labels, group_map)
 
         print("Scoring validation...")
-        metrics = compute_metrics(
+        metrics, tables = evaluate_with_tables(
             lambda texts: predictor.predict_frame(texts),
             frames["product"]["validation"], frames["issue"]["validation"],
         )
         mlflow.log_metrics({f"validation_{k}": v for k, v in metrics.items()})
+        for name, table in tables.items():  # evaluation artifacts: counts and scores, no text
+            mlflow.log_text(table.to_csv(index=False), f"evaluation/{name}_validation.csv")
         print(json.dumps(metrics, indent=2))
 
         mlflow.log_artifact(args.config, artifact_path="config")
