@@ -1,14 +1,20 @@
 # ComplaintIQ – data
 
 ## Source
-CFPB Consumer Complaint Database, export `CCDB_Export_2_May_2018_through_April_2021.csv`
-(complaints received May 2018 to April 2021), downloaded from the CFPB website. It is public
-U.S. government data. Narratives are published by the CFPB with personal information already
-scrubbed (redacted as `XXXX`). Usage terms: see the CFPB page the export came from
-(https://files.consumerfinance.gov/f/documents/CCDB_Export_2_May_2018_through_April_2021.zip); cite the CFPB as the source.
+CFPB Consumer Complaint Database, published by the Consumer Financial Protection Bureau:
+https://www.consumerfinance.gov/data-research/consumer-complaints/
 
-The export has 1,041,632 rows. Only 439,860 contain a consumer narrative, and only those can
-be used for text classification.
+- **File used:** `CCDB_Export_2_May_2018_through_April_2021.csv`, complaints received
+  May 2018 to April 2021.
+- **Downloaded:** 2026-11-25 from
+  https://files.consumerfinance.gov/f/documents/CCDB_Export_2_May_2018_through_April_2021.zip
+- **Terms of use:** the CFPB states that the complaint data it publishes is freely available
+  for anyone to use, analyze and build on (database page above, checked 2026-11-25). No separate
+  license file was found, so the CFPB is credited as the source.
+- **Personal information:** narratives are published only with the consumer's opt-in consent
+  and after personal-information scrubbing (redacted as `XXXX`), see
+  https://www.consumerfinance.gov/complaint/data-use/. We use the narratives for model training
+  and never print or store them in reports or logs.
 
 ## What is stored where
 | Data | Where | Why |
@@ -23,8 +29,15 @@ token (SAS) is never committed: locally it lives in `.dvc/config.local` (git-ign
 in a GitHub secret.
 
 ## Pipeline (`dvc.yaml`)
-1. `prepare` (`src/data/prepare.py`): keeps rows that have a narrative -> `complaints_v1.csv`
-   (439,860 rows; columns: Complaint ID, Date received, Product, Issue, narrative).
+1. `prepare` (`src/data/prepare.py`) builds `complaints_v1.csv` from the raw export:
+   1. keeps the five required columns: Complaint ID, Date received, Product, Issue, Consumer complaint narrative;
+   2. removes records with a missing narrative;
+   3. removes records with a missing Product or Issue label;
+   4. removes duplicate Complaint IDs;
+   5. trims whitespace and collapses repeated whitespace in narratives;
+   6. removes narratives that are empty after cleaning.
+
+   Result: 1,041,632 raw records -> **439,860** records.
 2. `split` (`src/data/split.py`): writes the frozen split files to `data/splits/`.
 3. `prepare_v2` (`python -m src.data.prepare_v2`): adds `Issue_eligible` and `Issue_group` ->
    `complaints_v2.csv`, and writes `artifacts/issue_group_map.json`. No rows are removed.
