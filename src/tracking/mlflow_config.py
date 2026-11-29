@@ -26,6 +26,7 @@ LOCAL_TRACKING_URI = f"sqlite:///{MLFLOW_DB.as_posix()}"
 # Experiments
 PRODUCT_EXPERIMENT = "ComplaintIQ - Product Classification"
 ISSUE_EXPERIMENT = "ComplaintIQ - Issue Classification"
+COMBINED_EXPERIMENT = "ComplaintIQ - Combined Model"
 
 
 def get_tracking_uri() -> str:
@@ -63,7 +64,7 @@ def create_experiments() -> None:
 
     uri = configure_mlflow()
     print("Tracking URI:", uri)
-    for name in (PRODUCT_EXPERIMENT, ISSUE_EXPERIMENT):
+    for name in (PRODUCT_EXPERIMENT, ISSUE_EXPERIMENT, COMBINED_EXPERIMENT):
         if mlflow.get_experiment_by_name(name) is None:
             if is_remote(uri):
                 mlflow.create_experiment(name=name)  # the server chooses the artifact store

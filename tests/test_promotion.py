@@ -84,8 +84,11 @@ def test_primary_score_is_mean_of_components():
 
 
 def test_rule_file_must_be_completed_before_use(tmp_path):
+    empty = tmp_path / "empty.yaml"
+    empty.write_text("primary_metric: primary_score\nquality_floor: null\nmin_improvement: 0.01\n")
     with pytest.raises(ValueError, match="quality_floor"):
-        load_rule(ROOT / "configs" / "promotion_rule.yaml")  # shipped with a TODO on purpose
+        load_rule(empty)
+    assert load_rule(ROOT / "configs" / "promotion_rule.yaml").quality_floor is not None  # the project's rule is complete
     p = tmp_path / "rule.yaml"
     p.write_text("primary_metric: primary_score\nquality_floor: 0.5\nmin_improvement: 0.01\n")
     assert load_rule(p).quality_floor == 0.5

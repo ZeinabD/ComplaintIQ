@@ -12,7 +12,7 @@ venv/
 .dvc/cache/
 
 # Model artifacts
-models/
+/models/
 *.pkl
 *.joblib
 *.pt

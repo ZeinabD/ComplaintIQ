@@ -49,6 +49,19 @@ def _collect_outs(doc, found):
             found[out["path"]] = out["md5"]
 
 
+SKIP_DIRS = {".git", ".dvc", ".venv", "venv", "env", "node_modules", "mlartifacts", "__pycache__", ".pytest_cache"}
+
+
+def _iter_pointer_files(root: Path):
+    """*.dvc pointer FILES under root. Skips the `.dvc` config folder (its name also matches
+    the pattern, but it is a directory) and large folders that never hold pointers."""
+    for dirpath, dirnames, filenames in os.walk(root):
+        dirnames[:] = [d for d in dirnames if d not in SKIP_DIRS]
+        for name in filenames:
+            if name.endswith(".dvc"):
+                yield Path(dirpath) / name
+
+
 def read_dvc_hashes(repo_root=".") -> dict:
     """{tracked path: md5} from dvc.lock and every *.dvc file (directory hashes end in .dir)."""
     root = Path(repo_root)
@@ -58,15 +71,40 @@ def read_dvc_hashes(repo_root=".") -> dict:
         doc = yaml.safe_load(lock.read_text(encoding="utf-8")) or {}
         for stage in (doc.get("stages") or {}).values():
             _collect_outs(stage, found)
-    for pointer in root.rglob("*.dvc"):
-        if ".dvc" in pointer.parts[:-1]:
-            continue
+    for pointer in _iter_pointer_files(root):
         parent = pointer.parent.relative_to(root)
         local: dict = {}
         _collect_outs(yaml.safe_load(pointer.read_text(encoding="utf-8")) or {}, local)
         for path, md5 in local.items():
             found[str(parent / path).replace("\\", "/") if str(parent) != "." else path] = md5
     return found
+
+
+def read_dvc_hashes_at_ref(ref: str, repo_root=".") -> dict:
+    """{tracked path: md5} from dvc.lock as it was at a Git ref (for example the tag dataset-v1)."""
+    try:
+        out = subprocess.run(
+            ["git", "-C", str(repo_root), "show", f"{ref}:dvc.lock"],
+            capture_output=True, text=True, check=True,
+        )
+    except (OSError, subprocess.CalledProcessError):
+        return {}
+    found: dict = {}
+    doc = yaml.safe_load(out.stdout) or {}
+    for stage in (doc.get("stages") or {}).values():
+        _collect_outs(stage, found)
+    return found
+
+
+def git_sha_at_ref(ref: str, repo_root=".") -> str | None:
+    try:
+        out = subprocess.run(
+            ["git", "-C", str(repo_root), "rev-list", "-n", "1", ref],
+            capture_output=True, text=True, check=True,
+        )
+        return out.stdout.strip() or None
+    except (OSError, subprocess.CalledProcessError):
+        return None
 
 
 def log_reproducibility(mlflow, dataset_version: str, dvc_prefixes=("data/",), repo_root=".", extra=None) -> dict:

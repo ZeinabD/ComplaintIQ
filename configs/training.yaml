@@ -1,0 +1,27 @@
+# Training configuration for the combined ComplaintIQ model (twelve-factor: config in a file,
+# secrets only in environment variables). Same TF-IDF settings as the baselines.
+tfidf:
+  lowercase: true
+  strip_accents: unicode
+  ngram_range: [1, 2]
+  min_df: 3
+  max_df: 0.95
+  max_features: 20000
+  sublinear_tf: true
+
+product:
+  C: 1.0
+  max_iter: 300
+  solver: lbfgs
+  class_weight: null
+
+issue:                      # trained on the grouped target (Issue_group)
+  C: 1.0
+  max_iter: 300
+  solver: lbfgs
+  class_weight: balanced    # macro-F1 is the primary metric; set to null for the unweighted baseline
+
+decoding:
+  min_pair_count: 5         # a (group, product) pair must appear this often in training to be "valid"
+
+seed: 42

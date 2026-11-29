@@ -11,7 +11,7 @@ higher_is_better: true
 
 # TODO: set from baseline validation results (for example a few points below the
 # baseline's validation score). Left empty on purpose: loading fails until you set it.
-quality_floor: null
+quality_floor: 0.62
 
 # Proposal: half a percentage point (absolute). Adjust once you know the noise level.
 min_improvement: 0.005
@@ -21,5 +21,5 @@ guards: {}
 #  product_macro_f1: 0.70      # example
 
 # Protected metrics: the candidate may not drop more than this vs the champion.
-max_regression: {}
-#  product_macro_f1: 0.02      # example
+max_regression: 
+  product_macro_f1: 0.02      
