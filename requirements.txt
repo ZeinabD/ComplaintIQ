@@ -14,3 +14,7 @@ dvc[azure]
 pyyaml
 joblib
 pytest
+
+fastapi
+uvicorn
+httpx
