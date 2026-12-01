@@ -13,7 +13,6 @@ from __future__ import annotations
 
 import argparse
 import os
-from typing import Optional
 
 DEFAULT_NAME = "complaintiq-model"
 CHAMPION, PREVIOUS, CANDIDATE = "champion", "previous_champion", "candidate"
@@ -27,7 +26,7 @@ def _is_not_found(exc: Exception) -> bool:
     )
 
 
-def get_alias_version(client, name: str, alias: str) -> Optional[str]:
+def get_alias_version(client, name: str, alias: str) -> str | None:
     """Version the alias points to, or None when the alias is not set.
 
     Servers disagree about how to say "no such alias": the local store raises
@@ -50,13 +49,13 @@ def get_alias_version(client, name: str, alias: str) -> Optional[str]:
     return str(aliases[alias]) if alias in aliases else None
 
 
-def get_dataset_version(client, name: str, version: str) -> Optional[str]:
+def get_dataset_version(client, name: str, version: str) -> str | None:
     """The dataset version the model version was trained on (recorded by the training run)."""
     run = client.get_run(client.get_model_version(name, str(version)).run_id)
     return run.data.tags.get("dataset_version") or run.data.params.get("dataset_version")
 
 
-def promote(client, name: str, version: str) -> Optional[str]:
+def promote(client, name: str, version: str) -> str | None:
     """Point "champion" at `version`; remember the old champion as "previous_champion"."""
     version = str(version)
     current = get_alias_version(client, name, CHAMPION)
@@ -86,8 +85,7 @@ def _github_output(**values):
     path = os.environ.get("GITHUB_OUTPUT")
     if path:
         with open(path, "a", encoding="utf-8") as fh:
-            for k, v in values.items():
-                fh.write(f"{k}={v}\n")
+            fh.writelines(f"{k}={v}\n" for k, v in values.items())
 
 
 def main(argv=None) -> int:
