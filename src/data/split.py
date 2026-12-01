@@ -5,7 +5,6 @@ from pathlib import Path
 import pandas as pd
 from sklearn.model_selection import train_test_split
 
-
 # --------------------------------------------------
 # Configuration
 # --------------------------------------------------
@@ -194,15 +193,15 @@ def main():
     summary = {
         "source": "complaints_v1.csv",
         "cutoff_date": str(CUTOFF_DATE.date()),
-        "development_rows": int(len(development)),
-        "holdout_rows": int(len(holdout)),
+        "development_rows": len(development),
+        "holdout_rows": len(holdout),
         "validation_size": VALIDATION_SIZE,
         "random_state": RANDOM_STATE,
         "issue_minimum_development_samples": MIN_ISSUE_SAMPLES,
         "eligible_issue_categories": sorted(
             str(issue) for issue in eligible_issues
         ),
-        "eligible_issue_count": int(len(eligible_issues)),
+        "eligible_issue_count": len(eligible_issues),
         "product": {
             name: {
                 "rows": len(partitions[name]),

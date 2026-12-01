@@ -7,7 +7,7 @@ import pytest
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from src.tracking import mlflow_config as cfg  # noqa: E402
+from src.tracking import mlflow_config as cfg
 
 
 @pytest.fixture(autouse=True)

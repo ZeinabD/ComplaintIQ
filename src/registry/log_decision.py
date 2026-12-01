@@ -27,8 +27,8 @@ if str(PROJECT_ROOT) not in sys.path:
 def log_ct_decisions(mlflow, dataset_version, retrain=None, decision=None,
                      champion_before=None, candidate_version=None, champion_after=None, artifacts=()):
     """Log the CT outcome on the active run. `mlflow` is passed in so this can be unit tested."""
-    from src.tracking.reproducibility import log_promotion_decision
     from src.registry.promotion import PromotionDecision
+    from src.tracking.reproducibility import log_promotion_decision
 
     mlflow.set_tag("run_type", "continuous_training")
     mlflow.set_tag("dataset_version", dataset_version)
@@ -75,7 +75,11 @@ def main(argv=None) -> int:
 
     import mlflow
 
-    from src.tracking.mlflow_config import COMBINED_EXPERIMENT, configure_mlflow, create_experiments
+    from src.tracking.mlflow_config import (
+        COMBINED_EXPERIMENT,
+        configure_mlflow,
+        create_experiments,
+    )
     from src.tracking.reproducibility import log_reproducibility
 
     configure_mlflow()

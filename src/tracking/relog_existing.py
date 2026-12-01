@@ -57,7 +57,11 @@ def main(argv=None) -> int:
     from mlflow import MlflowClient
 
     from src.analysis.issue_diagnostics import find_local_model_dirs
-    from src.tracking.mlflow_config import LOCAL_TRACKING_URI, configure_mlflow, is_remote
+    from src.tracking.mlflow_config import (
+        LOCAL_TRACKING_URI,
+        configure_mlflow,
+        is_remote,
+    )
     from src.tracking.reproducibility import git_sha_at_ref, read_dvc_hashes_at_ref
 
     runs = dict(r.split("=", 1) for r in args.run) if args.run else DEFAULT_RUNS
