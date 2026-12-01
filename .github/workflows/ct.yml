@@ -1,0 +1,100 @@
+name: ComplaintIQ CT
+
+on:
+  workflow_dispatch:
+    inputs:
+      dataset_version:
+        description: Dataset version to process
+        type: choice
+        options: [v1, v2]
+        default: v1
+      smoke_test:
+        description: Smoke test only (tiny training run, nothing registered)
+        type: boolean
+        default: true
+  push: # TEMPORARY: test from the feature branch, remove before merging
+    branches: [feature/ct-workflow]
+    paths: [.github/workflows/ct.yml]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ct
+  cancel-in-progress: false
+
+env:
+  DATASET_VERSION: ${{ inputs.dataset_version || 'v1' }}
+  SMOKE_TEST: ${{ github.event_name == 'push' || inputs.smoke_test }}
+  MLFLOW_TRACKING_URI: ${{ secrets.MLFLOW_TRACKING_URI }}
+  MLFLOW_TRACKING_USERNAME: ${{ secrets.MLFLOW_TRACKING_USERNAME }}
+  MLFLOW_TRACKING_PASSWORD: ${{ secrets.MLFLOW_TRACKING_PASSWORD }}
+  AZURE_STORAGE_ACCOUNT: wut2026
+  AZURE_STORAGE_SAS_TOKEN: ${{ secrets.AZURE_STORAGE_SAS_TOKEN }}
+
+jobs:
+  ct:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Check required secrets exist
+        run: |
+          for v in MLFLOW_TRACKING_URI MLFLOW_TRACKING_USERNAME MLFLOW_TRACKING_PASSWORD AZURE_STORAGE_SAS_TOKEN; do
+            if [ -z "${!v}" ]; then echo "::error::Missing repository secret $v"; missing=1; fi
+          done
+          [ -z "$missing" ] || exit 1
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: requirements.txt
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+          pip install dvc==3.67.1 dvc-azure==3.1.1
+
+      - name: Runner resources
+        run: |
+          nproc
+          free -h
+
+      - name: Pull only the selected dataset and splits
+        run: dvc pull data/processed/complaints_${DATASET_VERSION}.csv data/splits
+
+      - name: Validate the release
+        run: |
+          python -m src.data.validate_release \
+            --data data/processed/complaints_${DATASET_VERSION}.csv \
+            --splits-dir data/splits \
+            --group-map artifacts/issue_group_map.json \
+            --report validation_report.json
+
+      - name: Smoke training (nothing registered)
+        if: env.SMOKE_TEST == 'true'
+        run: |
+          python -m src.training.train --dataset-version ${DATASET_VERSION} \
+            --max-rows 3000 --no-register --out train_smoke.json
+          free -h
+
+      - name: Full CT not built yet
+        if: env.SMOKE_TEST != 'true'
+        run: |
+          echo "::error::Full CT steps are not implemented yet. Re-run with smoke_test enabled."
+          exit 1
+
+      - name: Upload reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ct-reports
+          path: |
+            validation_report.json
+            train_smoke.json
+          if-no-files-found: ignore
