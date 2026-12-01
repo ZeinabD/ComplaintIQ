@@ -15,9 +15,10 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "tests"))
 
-from src.analysis import issue_diagnostics  # noqa: E402
-from src.data import issue_groups  # noqa: E402
-import synth  # noqa: E402
+import synth
+
+from src.analysis import issue_diagnostics
+from src.data import issue_groups
 
 TEXT = "Consumer complaint narrative"
 
@@ -38,7 +39,7 @@ def workspace(tmp_path_factory):
 
 
 def test_grouping_merges_variants_and_buckets_rare(workspace):
-    tmp, df, _ = workspace
+    tmp, _df, _ = workspace
     rc = issue_groups.main([
         "--data", str(tmp / "data.csv"), "--train-ids", str(tmp / "train_ids.csv"),
         "--config", str(tmp / "groups.yaml"),

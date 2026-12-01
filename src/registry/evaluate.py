@@ -62,8 +62,8 @@ def evaluate_with_tables(predict_fn, product_frame: pd.DataFrame, issue_frame: p
         "issue_group_accuracy": float((y_i == hat_i).mean()),
         "issue_group_macro_f1": _macro_f1(list(y_i), list(hat_i)),
         "issue_group_top3_accuracy": float(np.mean(top3)),
-        "n_product_rows": int(len(y_p)),
-        "n_issue_rows": int(len(y_i)),
+        "n_product_rows": len(y_p),
+        "n_issue_rows": len(y_i),
     }
     metrics["primary_score"] = compute_primary_score(metrics)
     tables = {"per_class_product": _per_class(y_p, hat_p), "per_class_issue_group": _per_class(y_i, hat_i)}

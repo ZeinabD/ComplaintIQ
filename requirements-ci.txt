@@ -1,0 +1,3 @@
+-r requirements-docker.txt
+pytest
+ruff

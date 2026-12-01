@@ -1,4 +1,3 @@
-import json
 import subprocess
 import sys
 from pathlib import Path
@@ -11,16 +10,19 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "tests"))
 
-from src.analysis.issue_diagnostics import adjust_for_product  # noqa: E402
-from src.data import prepare_v2  # noqa: E402
-from src.models.decoding import build_valid_pairs, decode_hard, decode_soft  # noqa: E402
-from src.models.predictor import ComplaintIQPredictor, extract_texts  # noqa: E402
-from src.registry import evaluate, registry_ops  # noqa: E402
-from src.registry.promotion import PromotionRule, decide_promotion  # noqa: E402
-from src.tracking import reproducibility as repro  # noqa: E402
-from src.training import train  # noqa: E402
-from src.training.data import load_frames  # noqa: E402
-from test_prepare_v2 import N, project  # noqa: E402,F401  (fixture)
+from test_prepare_v2 import N
+from src.analysis.issue_diagnostics import adjust_for_product
+from src.data import prepare_v2
+from src.models.decoding import build_valid_pairs, decode_hard, decode_soft
+from src.models.predictor import ComplaintIQPredictor, extract_texts
+from src.registry import evaluate, registry_ops
+from src.registry.promotion import PromotionRule, decide_promotion
+from src.tracking import reproducibility as repro
+from src.training import train
+from src.training.data import load_frames
+
+pytest_plugins = ["test_prepare_v2"]
+from test_prepare_v2 import N
 
 CFG = train.load_training_config(ROOT / "configs" / "training.yaml")
 CFG["tfidf"]["min_df"] = 2

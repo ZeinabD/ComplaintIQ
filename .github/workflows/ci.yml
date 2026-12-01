@@ -1,0 +1,47 @@
+name: ComplaintIQ CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  quality-and-tests:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: |
+            requirements-ci.txt
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements-ci.txt
+          pip install dvc==3.67.1 dvc-azure==3.1.1
+
+      - name: Pull dataset from Azure using DVC
+        env:
+          AZURE_STORAGE_ACCOUNT: wut2026
+          AZURE_STORAGE_SAS_TOKEN: ${{ secrets.AZURE_STORAGE_SAS_TOKEN }}
+        run: |
+          dvc pull
+
+      - name: Run Ruff
+        run: |
+          ruff check app src tests
+
+      - name: Run tests
+        run: |
+          python -m pytest -v
+
+      - name: Build Docker image
+        run: |
+          docker build -t complaintiq-api:ci .

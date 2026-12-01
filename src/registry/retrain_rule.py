@@ -24,9 +24,9 @@ import argparse
 import json
 import math
 import os
+from collections.abc import Mapping
 from dataclasses import asdict, dataclass
 from pathlib import Path
-from typing import Mapping, Optional
 
 from src.registry.promotion import PromotionRule, load_rule
 
@@ -47,10 +47,10 @@ def _finite(x) -> bool:
 
 def decide_retrain(
     selected_dataset_version: str,
-    champion_dataset_version: Optional[str],
-    champion_metrics: Optional[Mapping[str, float]],
+    champion_dataset_version: str | None,
+    champion_metrics: Mapping[str, float] | None,
     rule: PromotionRule,
-    has_champion: Optional[bool] = None,
+    has_champion: bool | None = None,
 ) -> RetrainDecision:
     if has_champion is None:
         has_champion = champion_dataset_version is not None or champion_metrics is not None
@@ -73,8 +73,10 @@ def decide_retrain(
             f"champion {rule.primary_metric} {score:.4f} violates the quality floor {rule.quality_floor:.4f}"
         ])
     return RetrainDecision(False, "none", [
-        f"champion already trained on '{selected_dataset_version}' and "
-        f"{rule.primary_metric} {score:.4f} meets the floor {rule.quality_floor:.4f}"
+        (
+            f"champion already trained on '{selected_dataset_version}' and "
+            f"{rule.primary_metric} {score:.4f} meets the floor {rule.quality_floor:.4f}"
+        )
     ])
 
 

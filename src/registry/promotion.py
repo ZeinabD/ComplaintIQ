@@ -26,9 +26,9 @@ import argparse
 import json
 import math
 import os
+from collections.abc import Mapping
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
-from typing import Mapping, Optional
 
 import yaml
 
@@ -51,8 +51,8 @@ class PromotionDecision:
     promote: bool
     reasons: list
     primary_metric: str
-    candidate_primary: Optional[float]
-    champion_primary: Optional[float]
+    candidate_primary: float | None
+    champion_primary: float | None
     first_release: bool
 
     def to_dict(self) -> dict:
@@ -70,7 +70,7 @@ def _finite(x) -> bool:
 
 
 def decide_promotion(
-    champion: Optional[Mapping[str, float]],
+    champion: Mapping[str, float] | None,
     candidate: Mapping[str, float],
     rule: PromotionRule,
 ) -> PromotionDecision:

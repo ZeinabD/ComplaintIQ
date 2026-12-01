@@ -7,8 +7,12 @@ import pytest
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from src.registry.promotion import (  # noqa: E402
-    PromotionRule, compute_primary_score, decide_promotion, load_rule, main,
+from src.registry.promotion import (
+    PromotionRule,
+    compute_primary_score,
+    decide_promotion,
+    load_rule,
+    main,
 )
 
 RULE = PromotionRule(primary_metric="primary_score", quality_floor=0.50, min_improvement=0.01)

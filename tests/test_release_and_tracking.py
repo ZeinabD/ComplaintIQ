@@ -10,9 +10,9 @@ import pytest
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from src.data.validate_release import validate_release  # noqa: E402
-from src.tracking import reproducibility as tracking  # noqa: E402
-from src.registry.promotion import PromotionDecision  # noqa: E402
+from src.data.validate_release import validate_release
+from src.registry.promotion import PromotionDecision
+from src.tracking import reproducibility as tracking
 
 GROUPS = {
     "other_label": "Other",

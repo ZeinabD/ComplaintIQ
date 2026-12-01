@@ -36,11 +36,11 @@ PROJECT_ROOT = Path(__file__).resolve().parents[2]
 if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
-from src.models.decoding import build_valid_pairs  # noqa: E402
-from src.models.predictor import ComplaintIQPredictor  # noqa: E402
-from src.registry.evaluate import evaluate_with_tables  # noqa: E402
-from src.tracking.mlflow_config import COMBINED_EXPERIMENT  # noqa: E402
-from src.training.data import detect_issue_labels, load_frames, load_group_map  # noqa: E402
+from src.models.decoding import build_valid_pairs
+from src.models.predictor import ComplaintIQPredictor
+from src.registry.evaluate import evaluate_with_tables
+from src.tracking.mlflow_config import COMBINED_EXPERIMENT
+from src.training.data import detect_issue_labels, load_frames, load_group_map
 
 REGISTERED_NAME = "complaintiq-model"
 
@@ -104,8 +104,7 @@ def _write_github_output(**values):
     path = os.environ.get("GITHUB_OUTPUT")
     if path:
         with open(path, "a", encoding="utf-8") as fh:
-            for k, v in values.items():
-                fh.write(f"{k}={v}\n")
+            fh.writelines(f"{k}={v}\n" for k, v in values.items())
 
 
 def main(argv=None) -> int:

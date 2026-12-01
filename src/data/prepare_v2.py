@@ -17,7 +17,7 @@ PROJECT_ROOT = Path(__file__).resolve().parents[2]
 if str(PROJECT_ROOT) not in sys.path:  # also works as `python src/data/prepare_v2.py`
     sys.path.insert(0, str(PROJECT_ROOT))
 
-from src.data.issue_groups import apply_group_map, build_group_map, load_config  # noqa: E402
+from src.data.issue_groups import apply_group_map, build_group_map, load_config
 
 EXPECTED_ROWS = 439860
 ID_COL = "Complaint ID"
