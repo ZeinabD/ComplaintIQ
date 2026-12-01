@@ -10,7 +10,6 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "tests"))
 
-from test_prepare_v2 import N
 from src.analysis.issue_diagnostics import adjust_for_product
 from src.data import prepare_v2
 from src.models.decoding import build_valid_pairs, decode_hard, decode_soft
