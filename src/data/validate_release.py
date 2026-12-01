@@ -72,7 +72,7 @@ def validate_release(
 
     usecols = list(required) + ([eligible_col] if eligible_col in header else [])
     df = pd.read_csv(data_path, usecols=usecols)
-    stats["rows"] = int(len(df))
+    stats["rows"] = len(df)
 
     # ---- required values
     for col in required:
@@ -121,7 +121,7 @@ def validate_release(
             if unknown:
                 errors.append(f"{task}/{split}: {len(unknown)} IDs not in the master table")
             split_ids[split] = set(ids) & master_ids
-            stats[f"{task}_{split}_rows"] = int(len(ids))
+            stats[f"{task}_{split}_rows"] = len(ids)
         if len(split_ids) < len(SPLITS):
             continue
 

@@ -97,7 +97,7 @@ class ComplaintIQPredictor:
         return d
 
     @classmethod
-    def load(cls, directory) -> "ComplaintIQPredictor":
+    def load(cls, directory) -> ComplaintIQPredictor:
         d = Path(directory)
         meta = json.loads((d / "decoding.json").read_text(encoding="utf-8"))
         obj = cls(

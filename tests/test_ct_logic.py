@@ -2,7 +2,6 @@ import json
 import sys
 from pathlib import Path
 
-import numpy as np
 import pandas as pd
 import pytest
 
@@ -10,16 +9,20 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "tests"))
 
-from src.models.predictor import ComplaintIQPredictor  # noqa: E402
-from src.registry import evaluate, registry_ops, retrain_rule  # noqa: E402
-from src.registry.log_decision import log_ct_decisions  # noqa: E402
-from src.registry.promotion import PromotionRule, decide_promotion  # noqa: E402
-from src.training import train  # noqa: E402
-from src.training.data import detect_issue_labels, load_frames, load_group_map  # noqa: E402
-from test_model_and_training import CFG, FakeClient, project, trainable  # noqa: E402,F401  (fixtures)
+from test_model_and_training import (
+    CFG,
+    FakeClient,
+)
+
+from src.models.predictor import ComplaintIQPredictor
+from src.registry import evaluate, registry_ops, retrain_rule
+from src.registry.log_decision import log_ct_decisions
+from src.registry.promotion import PromotionRule, decide_promotion
+from src.training import train
+from src.training.data import detect_issue_labels, load_frames, load_group_map
 
 RULE = PromotionRule("primary_score", quality_floor=0.62, min_improvement=0.005)
-
+pytest_plugins = ["test_model_and_training"]
 
 # ----------------------------------------------------------------------------- retrain rule
 def test_first_release_trains():
@@ -187,7 +190,7 @@ def test_evaluation_tables_have_scores_and_no_text(trainable):
     f = load_frames(trainable / "data" / "processed" / "complaints_v2.csv", trainable / "data" / "splits")
     pr = train.fit_predictor(f, CFG)
     metrics, tables = evaluate.evaluate_with_tables(pr.predict_frame, f["product"]["validation"], f["issue"]["validation"])
-    for name, table in tables.items():
+    for table in tables.values():
         assert list(table.columns) == ["class", "support", "precision", "recall", "f1"]
         assert not table["class"].astype(str).str.contains("noise").any()      # no narrative tokens leak in
     assert tables["per_class_issue_group"]["support"].sum() == metrics["n_issue_rows"]

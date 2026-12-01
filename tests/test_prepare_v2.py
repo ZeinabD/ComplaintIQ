@@ -11,8 +11,9 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "tests"))
 
-from src.data import prepare_v2  # noqa: E402
-import synth  # noqa: E402
+import synth
+
+from src.data import prepare_v2
 
 N = 3000
 
@@ -36,7 +37,7 @@ def project(tmp_path):
     summary = {
         "eligible_issue_categories": eligible,
         "eligible_issue_count": len(eligible),
-        "issue": {s: {"rows": int(len(arr))} for s, arr in parts.items()},
+        "issue": {s: {"rows": len(arr)} for s, arr in parts.items()},
     }
     (tmp_path / "data" / "splits" / "split_summary.json").write_text(json.dumps(summary))
 
@@ -47,7 +48,7 @@ def project(tmp_path):
 
 
 def test_v2_adds_group_column_without_dropping_rows(project, capsys):
-    root, v1, parts = project
+    root, v1, _parts = project
     prepare_v2.main(root=root, expected_rows=N)
     v2 = pd.read_csv(root / "data" / "processed" / "complaints_v2.csv")
     assert len(v2) == len(v1) and set(v1.columns) <= set(v2.columns)
@@ -57,7 +58,7 @@ def test_v2_adds_group_column_without_dropping_rows(project, capsys):
     g = v2.groupby("Issue")["Issue_group"].first()
     assert g["Closing your account"] == "Closing an account"
     assert g["Rare thing"] == "Other"
-    assert (v2.loc[v2["Issue"] == "Rare thing", "Issue_eligible"] == False).all()  # noqa: E712
+    assert (v2.loc[v2["Issue"] == "Rare thing", "Issue_eligible"] == False).all()
     assert "Other" in capsys.readouterr().out
 
 
