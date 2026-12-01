@@ -70,12 +70,19 @@ jobs:
 
       - name: Validate the release
         run: |
-          python -m src.data.validate_release \
-            --data data/processed/complaints_${DATASET_VERSION}.csv \
-            --splits-dir data/splits \
-            --group-map artifacts/issue_group_map.json \
-            --report validation_report.json
-
+          if [ "$DATASET_VERSION" = "v2" ]; then
+            python -m src.data.validate_release \
+              --data "data/processed/complaints_${DATASET_VERSION}.csv" \
+              --splits-dir data/splits \
+              --group-map artifacts/issue_group_map.json \
+              --report validation_report.json
+          else
+            python -m src.data.validate_release \
+              --data "data/processed/complaints_${DATASET_VERSION}.csv" \
+              --splits-dir data/splits \
+              --report validation_report.json
+          fi
+          
       - name: Smoke training (nothing registered)
         if: env.SMOKE_TEST == 'true'
         run: |
