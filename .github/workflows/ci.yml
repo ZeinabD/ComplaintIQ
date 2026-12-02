@@ -36,7 +36,7 @@ jobs:
 
       - name: Run Ruff
         run: |
-          ruff check app src tests
+          ruff check app src tests scripts
 
       - name: Run tests
         run: |

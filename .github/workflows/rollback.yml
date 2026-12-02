@@ -1,0 +1,94 @@
+name: ComplaintIQ Rollback
+
+on:
+  workflow_dispatch:
+    inputs:
+      target_version:
+        description: Registry version to restore (leave empty to swap back to the previous champion)
+        type: string
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ct
+  cancel-in-progress: false
+
+env:
+  MLFLOW_TRACKING_URI: ${{ secrets.MLFLOW_TRACKING_URI }}
+  MLFLOW_TRACKING_USERNAME: ${{ secrets.MLFLOW_TRACKING_USERNAME }}
+  MLFLOW_TRACKING_PASSWORD: ${{ secrets.MLFLOW_TRACKING_PASSWORD }}
+  APP_URL: ${{ vars.APP_URL }}
+  ADMIN_TOKEN: ${{ secrets.ADMIN_TOKEN }}
+
+jobs:
+  rollback:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Check required secrets exist
+        run: |
+          missing=0
+          for v in MLFLOW_TRACKING_URI MLFLOW_TRACKING_USERNAME MLFLOW_TRACKING_PASSWORD; do
+            if [ -z "${!v}" ]; then
+              echo "::error::Missing repository secret $v"
+              missing=1
+            fi
+          done
+          [ "$missing" -eq 0 ]
+
+      - name: Check the target version input
+        env:
+          TARGET_VERSION: ${{ inputs.target_version }}
+        run: |
+          if [ -n "$TARGET_VERSION" ] && ! [[ "$TARGET_VERSION" =~ ^[0-9]+$ ]]; then
+            echo "::error::target_version must be a registry version number, for example 3."
+            exit 1
+          fi
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: requirements.txt
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Show the champion before
+        run: |
+          python -m src.registry.registry_ops info --alias champion
+
+      - name: Restore the approved version
+        id: rollback
+        env:
+          TARGET_VERSION: ${{ inputs.target_version }}
+        run: |
+          if [ -n "$TARGET_VERSION" ]; then
+            python -m src.registry.registry_ops promote --version "$TARGET_VERSION"
+          else
+            python -m src.registry.registry_ops rollback
+          fi
+
+      - name: Write a summary
+        env:
+          BEFORE: ${{ steps.rollback.outputs.champion_before }}
+          AFTER: ${{ steps.rollback.outputs.champion_after }}
+        run: |
+          echo "### Rollback" >> "$GITHUB_STEP_SUMMARY"
+          echo "Champion moved from version ${BEFORE:-none} to version ${AFTER}." >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Verify the live app serves the restored version
+        env:
+          EXPECTED_VERSION: ${{ steps.rollback.outputs.champion_after }}
+        run: |
+          python -m scripts.verify_live_model --expected-version "$EXPECTED_VERSION"
