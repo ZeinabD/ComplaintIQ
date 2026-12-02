@@ -1,10 +1,13 @@
 
 import logging
+import os
+import secrets
+import threading
 from contextlib import asynccontextmanager
 
 import mlflow
 import pandas as pd
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, Header, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from mlflow import MlflowClient
 from pydantic import BaseModel, Field
@@ -38,11 +41,16 @@ class ModelManager:
         self.version = None
         self.dataset_version = None
         self.ready = False
+        # Only one load or reload at a time (a load takes about 30 seconds).
+        self.lock = threading.Lock()
 
     def load_champion_model(self):
-        """Load the exact model version currently assigned to champion."""
+        """Load the exact model version currently assigned to champion.
 
-        self.ready = False
+        The active model is replaced only after the new one has loaded and
+        passed a test prediction. If anything fails, the previous model (if
+        any) keeps serving and the exception is raised to the caller.
+        """
 
         configure_mlflow()
         client = MlflowClient()
@@ -166,6 +174,41 @@ def model_info():
         "alias": CHAMPION,
         "dataset_version": manager.dataset_version,
         "status": "ready",
+    }
+
+
+@app.post("/admin/reload")
+def reload_model(x_admin_token: str | None = Header(default=None)):
+    """Re-resolve the champion alias and reload the model without restarting.
+
+    Disabled (404) unless the ADMIN_TOKEN environment variable is set.
+    """
+    admin_token = os.environ.get("ADMIN_TOKEN")
+    if not admin_token:
+        raise HTTPException(status_code=404, detail="Not found.")
+
+    if x_admin_token is None or not secrets.compare_digest(
+        x_admin_token.encode("utf-8"), admin_token.encode("utf-8")
+    ):
+        raise HTTPException(status_code=401, detail="Invalid admin token.")
+
+    previous_version = manager.version
+
+    with manager.lock:
+        try:
+            manager.load_champion_model()
+        except Exception:
+            logger.exception("Model reload failed.")
+            raise HTTPException(
+                status_code=503,
+                detail="Reload failed; the previously loaded model is unchanged.",
+            )
+
+    return {
+        "status": "reloaded",
+        "previous_version": previous_version,
+        "model_version": manager.version,
+        "dataset_version": manager.dataset_version,
     }
 
 

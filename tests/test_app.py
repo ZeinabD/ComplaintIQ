@@ -2,7 +2,8 @@
 import pandas as pd
 from fastapi.testclient import TestClient
 
-from app.main import app, manager
+from app import main as main_module
+from app.main import ModelManager, app, manager
 
 
 class FakeModel:
@@ -139,3 +140,102 @@ def test_whitespace_complaint_rejected(monkeypatch):
     assert response.json()["detail"] == (
         "Complaint text cannot be empty or whitespace."
     )
+
+
+
+def test_reload_is_disabled_without_admin_token(monkeypatch):
+    monkeypatch.delenv("ADMIN_TOKEN", raising=False)
+    setup_fake_model()
+
+    client = TestClient(app)
+    response = client.post("/admin/reload", headers={"X-Admin-Token": "anything"})
+
+    assert response.status_code == 404
+
+
+def test_reload_rejects_wrong_or_missing_token(monkeypatch):
+    monkeypatch.setenv("ADMIN_TOKEN", "test-token")
+    calls = []
+    monkeypatch.setattr(manager, "load_champion_model", lambda: calls.append("load"))
+    setup_fake_model()
+
+    client = TestClient(app)
+    wrong = client.post("/admin/reload", headers={"X-Admin-Token": "wrong"})
+    missing = client.post("/admin/reload")
+
+    assert wrong.status_code == 401
+    assert missing.status_code == 401
+    assert calls == []
+
+
+def test_reload_with_valid_token_switches_version(monkeypatch):
+    monkeypatch.setenv("ADMIN_TOKEN", "test-token")
+
+    def fake_load():
+        manager.version = "4"
+        manager.dataset_version = "v2"
+        manager.ready = True
+
+    monkeypatch.setattr(manager, "load_champion_model", fake_load)
+    setup_fake_model()
+
+    client = TestClient(app)
+    response = client.post("/admin/reload", headers={"X-Admin-Token": "test-token"})
+
+    assert response.status_code == 200
+    body = response.json()
+    assert body["status"] == "reloaded"
+    assert body["previous_version"] == "test-version"
+    assert body["model_version"] == "4"
+    assert client.get("/model-info").json()["model_version"] == "4"
+
+
+def test_failed_reload_keeps_previous_model(monkeypatch):
+    monkeypatch.setenv("ADMIN_TOKEN", "test-token")
+
+    def failing_load():
+        raise RuntimeError("registry unavailable")
+
+    monkeypatch.setattr(manager, "load_champion_model", failing_load)
+    setup_fake_model()
+
+    client = TestClient(app)
+    response = client.post("/admin/reload", headers={"X-Admin-Token": "test-token"})
+
+    assert response.status_code == 503
+    assert manager.version == "test-version"
+    assert client.get("/ready").status_code == 200
+    assert client.get("/model-info").json()["model_version"] == "test-version"
+
+
+def test_loader_uses_champion_even_when_newer_candidate_exists(monkeypatch):
+    aliases = {"champion": "3", "candidate": "4"}
+    loaded_uris = []
+
+    def fake_load_model(uri):
+        loaded_uris.append(uri)
+        return FakeModel()
+
+    monkeypatch.setattr(main_module, "configure_mlflow", lambda: None)
+    monkeypatch.setattr(main_module, "MlflowClient", lambda: object())
+    monkeypatch.setattr(
+        main_module, "get_alias_version", lambda client, name, alias: aliases.get(alias)
+    )
+    monkeypatch.setattr(
+        main_module, "get_dataset_version", lambda client, name, version: "v1"
+    )
+    class FakeMlflow:
+        class pyfunc:
+            load_model = staticmethod(fake_load_model)
+
+    # Replace the mlflow name inside app.main and make sure nothing can reach DagsHub.
+    monkeypatch.setattr(main_module, "mlflow", FakeMlflow)
+    monkeypatch.delenv("MLFLOW_TRACKING_URI", raising=False)
+
+    fresh_manager = ModelManager()
+    fresh_manager.load_champion_model()
+
+    assert loaded_uris == [f"models:/{main_module.MODEL_NAME}/3"]
+    assert fresh_manager.version == "3"
+    assert fresh_manager.dataset_version == "v1"
+    assert fresh_manager.ready is True
