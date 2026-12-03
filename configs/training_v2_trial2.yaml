@@ -1,0 +1,33 @@
+# Tuned candidate for dataset v2: TRIAL 1.
+# Decided BEFORE running, on validation only (the holdout is not touched):
+#   the ONLY change from configs/training.yaml: TF-IDF max_features 20000 -> 50000
+#   (shared by the Product and Issue models). Class weighting stays null (unweighted).
+#   success: validation primary_score >= 0.680 (v1 baseline 0.6746 plus the 0.005 margin).
+#   at most two trials; trial 2 = issue C 3.0 on top of the better settings.
+# Training configuration for the combined ComplaintIQ model (twelve-factor: config in a file,
+# secrets only in environment variables). Same TF-IDF settings as the baselines.
+tfidf:
+  lowercase: true
+  strip_accents: unicode
+  ngram_range: [1, 2]
+  min_df: 3
+  max_df: 0.95
+  max_features: 50000       # TRIAL 1 (baseline: 20000)
+  sublinear_tf: true
+
+product:
+  C: 1.0
+  max_iter: 300
+  solver: lbfgs
+  class_weight: null
+
+issue:                      # trained on the grouped target (Issue_group)
+  C: 3.0
+  max_iter: 300
+  solver: lbfgs
+  class_weight: null        # unweighted: best primary_score in the diagnostics (balanced is the alternative)
+
+decoding:
+  min_pair_count: 5         # a (group, product) pair must appear this often in training to be "valid"
+
+seed: 42

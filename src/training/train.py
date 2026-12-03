@@ -45,6 +45,18 @@ from src.training.data import detect_issue_labels, load_frames, load_group_map
 REGISTERED_NAME = "complaintiq-model"
 
 
+def resolve_config(dataset_version: str, explicit: str = "", root: Path = PROJECT_ROOT) -> Path:
+    """--config if given; else configs/training_<version>.yaml when it exists; else configs/training.yaml.
+
+    This lets every dataset version keep its own recorded settings (the v1 baseline and a tuned
+    v2 candidate) while the CT workflow just passes the dataset version.
+    """
+    if explicit:
+        return Path(explicit)
+    specific = Path(root) / "configs" / f"training_{dataset_version}.yaml"
+    return specific if specific.exists() else Path(root) / "configs" / "training.yaml"
+
+
 def load_training_config(path) -> dict:
     return yaml.safe_load(Path(path).read_text(encoding="utf-8"))
 
@@ -115,7 +127,7 @@ def main(argv=None) -> int:
                     help="auto: grouped labels when the dataset has Issue_group (v2+), else raw (v1)")
     ap.add_argument("--splits-dir", default="data/splits")
     ap.add_argument("--group-map", default="artifacts/issue_group_map.json")
-    ap.add_argument("--config", default="configs/training.yaml")
+    ap.add_argument("--config", default="", help="default: configs/training_<dataset-version>.yaml if present, else configs/training.yaml")
     ap.add_argument("--run-name", default="")
     ap.add_argument("--registered-name", default=REGISTERED_NAME)
     ap.add_argument("--no-register", action="store_true")
@@ -132,7 +144,11 @@ def main(argv=None) -> int:
     from src.tracking.mlflow_config import configure_mlflow, create_experiments
     from src.tracking.reproducibility import log_reproducibility
 
-    cfg = load_training_config(args.config)
+    config_path = resolve_config(args.dataset_version)
+    if args.config:
+        config_path = Path(args.config)
+    print(f"Training config: {config_path}")
+    cfg = load_training_config(config_path)
     data_path = args.data or f"data/processed/complaints_{args.dataset_version}.csv"
     issue_labels = detect_issue_labels(data_path) if args.issue_labels == "auto" else args.issue_labels
     group_map = load_group_map(args.group_map)
@@ -176,7 +192,7 @@ def main(argv=None) -> int:
             mlflow.log_text(table.to_csv(index=False), f"evaluation/{name}_validation.csv")
         print(json.dumps(metrics, indent=2))
 
-        mlflow.log_artifact(args.config, artifact_path="config")
+        mlflow.log_artifact(str(config_path), artifact_path="config")
         if Path(args.group_map).exists():
             mlflow.log_artifact(args.group_map, artifact_path="config")
 

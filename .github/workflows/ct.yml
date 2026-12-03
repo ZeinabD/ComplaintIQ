@@ -257,6 +257,32 @@ jobs:
 
           python -m src.registry.log_decision "${args[@]}"
 
+      # ------------------------------------------------------------
+      # LIVE CHECK: the deployed app must serve the champion
+      # (skipped with a notice until APP_URL and ADMIN_TOKEN are configured)
+      # ------------------------------------------------------------
+
+      - name: Verify the live app serves the champion
+        id: verify
+        if: env.SMOKE_TEST != 'true' && (steps.registry_update.outputs.champion_after || steps.registry.outputs.champion_version) != ''
+        env:
+          APP_URL: ${{ vars.APP_URL }}
+          ADMIN_TOKEN: ${{ secrets.ADMIN_TOKEN }}
+          EXPECTED_VERSION: ${{ steps.registry_update.outputs.champion_after || steps.registry.outputs.champion_version }}
+        run: |
+          python -m scripts.verify_live_model --expected-version "$EXPECTED_VERSION"
+
+      - name: Restore the previous champion if the live check failed
+        if: failure() && steps.verify.outcome == 'failure' && steps.promotion.outputs.promote == 'true' && steps.registry.outputs.has_champion == 'true'
+        env:
+          APP_URL: ${{ vars.APP_URL }}
+          ADMIN_TOKEN: ${{ secrets.ADMIN_TOKEN }}
+          PREVIOUS_VERSION: ${{ steps.registry.outputs.champion_version }}
+        run: |
+          python -m src.registry.registry_ops rollback
+          python -m scripts.verify_live_model --expected-version "$PREVIOUS_VERSION"
+          echo "::error::The promoted model could not be served. The previous champion was restored."
+
       - name: Upload CT reports
         if: always()
         uses: actions/upload-artifact@v4
