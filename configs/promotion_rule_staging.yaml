@@ -1,0 +1,25 @@
+# DEMONSTRATION ONLY: used with the separate model complaintiq-model-staging.
+# Same floor as production (0.62) but no required margin (min_improvement 0.0),
+# so a candidate that is not worse than the champion is promoted.
+# Production keeps the strict rule in promotion_rule.yaml (margin 0.005).
+# Under the production rule the real v2 candidate is retained (+0.0021 on the
+# holdout); under this rule it would be promoted. Same candidate, two rules.
+# Promotion rule for the ComplaintIQ champion model.
+
+primary_metric: primary_score
+higher_is_better: true
+
+# TODO: set from baseline validation results (for example a few points below the
+# baseline's validation score). Left empty on purpose: loading fails until you set it.
+quality_floor: 0.62
+
+# Proposal: half a percentage point (absolute). Adjust once you know the noise level.
+min_improvement: 0.0
+
+# Guards: absolute minimums that must hold regardless of the primary score.
+guards: {}
+#  product_macro_f1: 0.70      # example
+
+# Protected metrics: the candidate may not drop more than this vs the champion.
+max_regression: 
+  product_macro_f1: 0.02      
