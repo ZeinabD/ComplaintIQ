@@ -4,12 +4,15 @@ The brief asks that the retraining and promotion decision, and the registry vers
 are logged for every CT run. The CT workflow calls this at the end:
 
     python -m src.registry.log_decision --dataset-version v2 \
+        --model-name complaintiq-model-staging \
         --retrain retrain.json --decision decision.json \
         --champion-before 1 --candidate-version 2 --champion-after 2 \
         --artifact champion_metrics.json --artifact candidate_metrics.json
 
---decision is omitted when no candidate was trained (retrain=false). The run is written to
-the "ComplaintIQ - Combined Model" experiment with the tag run_type=continuous_training.
+--decision is omitted when no candidate was trained (retrain=false).
+--model-name identifies the registered model used by this CT run.
+The run is written to the "ComplaintIQ - Combined Model" experiment with the
+tags run_type=continuous_training and registry.model_name=<selected model>.
 """
 from __future__ import annotations
 
@@ -25,12 +28,14 @@ if str(PROJECT_ROOT) not in sys.path:
 
 
 def log_ct_decisions(mlflow, dataset_version, retrain=None, decision=None,
-                     champion_before=None, candidate_version=None, champion_after=None, artifacts=()):
+                     champion_before=None, candidate_version=None, champion_after=None,
+                     artifacts=(), model_name="complaintiq-model"):
     """Log the CT outcome on the active run. `mlflow` is passed in so this can be unit tested."""
     from src.registry.promotion import PromotionDecision
     from src.tracking.reproducibility import log_promotion_decision
 
     mlflow.set_tag("run_type", "continuous_training")
+    mlflow.set_tag("registry.model_name", model_name)
     mlflow.set_tag("dataset_version", dataset_version)
     repo, run_id, server = (os.environ.get(k) for k in ("GITHUB_REPOSITORY", "GITHUB_RUN_ID", "GITHUB_SERVER_URL"))
     if repo and run_id:
@@ -65,6 +70,7 @@ def _load(path):
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--dataset-version", required=True)
+    ap.add_argument("--model-name", default="complaintiq-model")
     ap.add_argument("--retrain", default="", help="retrain.json from src.registry.retrain_rule")
     ap.add_argument("--decision", default="", help="decision.json from src.registry.promotion")
     ap.add_argument("--champion-before", default=None)
@@ -89,7 +95,8 @@ def main(argv=None) -> int:
         log_reproducibility(mlflow, dataset_version=args.dataset_version, repo_root=PROJECT_ROOT)
         log_ct_decisions(
             mlflow, args.dataset_version, _load(args.retrain), _load(args.decision),
-            args.champion_before, args.candidate_version, args.champion_after, args.artifact,
+            args.champion_before, args.candidate_version, args.champion_after,
+            args.artifact, args.model_name,
         )
     print(f"Logged CT run {run.info.run_id}")
     return 0

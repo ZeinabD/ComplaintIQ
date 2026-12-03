@@ -8,10 +8,27 @@ on:
         type: choice
         options: [v1, v2]
         default: v1
+
       smoke_test:
         description: Smoke test only (tiny training run, nothing registered)
         type: boolean
         default: true
+
+      model_name:
+        description: Registered MLflow model to use
+        type: choice
+        options:
+          - complaintiq-model
+          - complaintiq-model-staging
+        default: complaintiq-model
+
+      rule_file:
+        description: Promotion rule configuration file
+        type: choice
+        options:
+          - configs/promotion_rule.yaml
+          - configs/promotion_rule_staging.yaml
+        default: configs/promotion_rule.yaml
 
 permissions:
   contents: read
@@ -23,6 +40,8 @@ concurrency:
 env:
   DATASET_VERSION: ${{ inputs.dataset_version }}
   SMOKE_TEST: ${{ inputs.smoke_test }}
+  MODEL_NAME: ${{ inputs.model_name }}
+  RULE_FILE: ${{ inputs.rule_file }}
   MLFLOW_TRACKING_URI: ${{ secrets.MLFLOW_TRACKING_URI }}
   MLFLOW_TRACKING_USERNAME: ${{ secrets.MLFLOW_TRACKING_USERNAME }}
   MLFLOW_TRACKING_PASSWORD: ${{ secrets.MLFLOW_TRACKING_PASSWORD }}
@@ -38,6 +57,28 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
+      - name: Validate model and promotion rule
+        run: |
+          if [ "$MODEL_NAME" = "complaintiq-model" ] && \
+             [ "$RULE_FILE" != "configs/promotion_rule.yaml" ]; then
+            echo "::error::Production model must use the production promotion rule."
+            exit 1
+          fi
+
+          if [ "$MODEL_NAME" = "complaintiq-model-staging" ] && \
+             [ "$RULE_FILE" != "configs/promotion_rule_staging.yaml" ]; then
+            echo "::error::Staging model must use the staging promotion rule."
+            exit 1
+          fi
+
+          if [ ! -f "$RULE_FILE" ]; then
+            echo "::error::Promotion rule file not found: $RULE_FILE"
+            exit 1
+          fi
+
+          echo "Model: $MODEL_NAME"
+          echo "Promotion rule: $RULE_FILE"
+          echo "Configuration validated."
       - name: Check required secrets exist
         run: |
           missing=0
@@ -108,7 +149,7 @@ jobs:
         id: registry
         if: env.SMOKE_TEST != 'true'
         run: |
-          python -m src.registry.registry_ops info --alias champion
+          python -m src.registry.registry_ops --name "$MODEL_NAME" info --alias champion
 
       - name: Evaluate champion on validation
         if: env.SMOKE_TEST != 'true' && steps.registry.outputs.has_champion == 'true'
@@ -116,7 +157,7 @@ jobs:
           CHAMPION_VERSION: ${{ steps.registry.outputs.champion_version }}
         run: |
           python -m src.registry.evaluate \
-            --model-uri "models:/complaintiq-model/${CHAMPION_VERSION}" \
+            --model-uri "models:/${MODEL_NAME}/${CHAMPION_VERSION}" \
             --data "data/processed/complaints_${DATASET_VERSION}.csv" \
             --splits-dir data/splits \
             --group-map artifacts/issue_group_map.json \
@@ -135,12 +176,12 @@ jobs:
               --selected-version "$DATASET_VERSION" \
               --champion-dataset-version "$CHAMPION_DATASET_VERSION" \
               --champion-metrics champion_validation_metrics.json \
-              --rule configs/promotion_rule.yaml \
+              --rule "$RULE_FILE" \
               --out retrain.json
           else
             python -m src.registry.retrain_rule \
               --selected-version "$DATASET_VERSION" \
-              --rule configs/promotion_rule.yaml \
+              --rule "$RULE_FILE" \
               --out retrain.json
           fi
 
@@ -152,6 +193,7 @@ jobs:
         run: |
           python -m src.training.train \
             --dataset-version "$DATASET_VERSION" \
+            --registered-name "$MODEL_NAME" \
             --group-map artifacts/issue_group_map.json \
             --run-name "ct_${DATASET_VERSION}_${GITHUB_RUN_ID}" \
             --out candidate_training.json
@@ -164,7 +206,7 @@ jobs:
           CHAMPION_VERSION: ${{ steps.registry.outputs.champion_version }}
         run: |
           python -m src.registry.evaluate \
-            --model-uri "models:/complaintiq-model/${CHAMPION_VERSION}" \
+            --model-uri "models:/${MODEL_NAME}/${CHAMPION_VERSION}" \
             --data "data/processed/complaints_${DATASET_VERSION}.csv" \
             --splits-dir data/splits \
             --group-map artifacts/issue_group_map.json \
@@ -178,7 +220,7 @@ jobs:
           CANDIDATE_VERSION: ${{ steps.train.outputs.candidate_version }}
         run: |
           python -m src.registry.evaluate \
-            --model-uri "models:/complaintiq-model/${CANDIDATE_VERSION}" \
+            --model-uri "models:/${MODEL_NAME}/${CANDIDATE_VERSION}" \
             --data "data/processed/complaints_${DATASET_VERSION}.csv" \
             --splits-dir data/splits \
             --group-map artifacts/issue_group_map.json \
@@ -196,12 +238,12 @@ jobs:
             python -m src.registry.promotion \
               --candidate candidate_metrics.json \
               --champion champion_metrics.json \
-              --rule configs/promotion_rule.yaml \
+              --rule "$RULE_FILE" \
               --out decision.json
           else
             python -m src.registry.promotion \
               --candidate candidate_metrics.json \
-              --rule configs/promotion_rule.yaml \
+              --rule "$RULE_FILE" \
               --out decision.json
           fi
 
@@ -216,7 +258,7 @@ jobs:
           CHAMPION_BEFORE: ${{ steps.registry.outputs.champion_version }}
         run: |
           if [ "$SHOULD_PROMOTE" = "true" ]; then
-            python -m src.registry.registry_ops promote \
+            python -m src.registry.registry_ops --name "$MODEL_NAME" promote \
               --version "$CANDIDATE_VERSION"
           else
             echo "Candidate rejected. Keeping existing champion."
@@ -255,8 +297,9 @@ jobs:
             fi
           done
 
-          python -m src.registry.log_decision "${args[@]}"
-
+          python -m src.registry.log_decision \
+            --model-name "$MODEL_NAME" \
+            "${args[@]}"
       # ------------------------------------------------------------
       # LIVE CHECK: the deployed app must serve the champion
       # (skipped with a notice until APP_URL and ADMIN_TOKEN are configured)
@@ -264,7 +307,7 @@ jobs:
 
       - name: Verify the live app serves the champion
         id: verify
-        if: env.SMOKE_TEST != 'true' && (steps.registry_update.outputs.champion_after || steps.registry.outputs.champion_version) != ''
+        if: env.SMOKE_TEST != 'true' && env.MODEL_NAME == 'complaintiq-model' && (steps.registry_update.outputs.champion_after || steps.registry.outputs.champion_version) != ''
         env:
           APP_URL: ${{ vars.APP_URL }}
           ADMIN_TOKEN: ${{ secrets.ADMIN_TOKEN }}
@@ -273,13 +316,13 @@ jobs:
           python -m scripts.verify_live_model --expected-version "$EXPECTED_VERSION"
 
       - name: Restore the previous champion if the live check failed
-        if: failure() && steps.verify.outcome == 'failure' && steps.promotion.outputs.promote == 'true' && steps.registry.outputs.has_champion == 'true'
+        if: failure() && env.MODEL_NAME == 'complaintiq-model' && steps.verify.outcome == 'failure' && steps.promotion.outputs.promote == 'true' && steps.registry.outputs.has_champion == 'true'
         env:
           APP_URL: ${{ vars.APP_URL }}
           ADMIN_TOKEN: ${{ secrets.ADMIN_TOKEN }}
           PREVIOUS_VERSION: ${{ steps.registry.outputs.champion_version }}
         run: |
-          python -m src.registry.registry_ops rollback
+          python -m src.registry.registry_ops --name "$MODEL_NAME" rollback
           python -m scripts.verify_live_model --expected-version "$PREVIOUS_VERSION"
           echo "::error::The promoted model could not be served. The previous champion was restored."
 

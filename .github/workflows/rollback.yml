@@ -8,6 +8,14 @@ on:
         type: string
         required: false
         default: ""
+      model_name:
+        description: Registered MLflow model to roll back
+        type: choice
+        options:
+          - complaintiq-model
+          - complaintiq-model-staging
+        default: complaintiq-model
+        required: true
 
 permissions:
   contents: read
@@ -17,11 +25,11 @@ concurrency:
   cancel-in-progress: false
 
 env:
+  MODEL_NAME: ${{ inputs.model_name }}
   MLFLOW_TRACKING_URI: ${{ secrets.MLFLOW_TRACKING_URI }}
   MLFLOW_TRACKING_USERNAME: ${{ secrets.MLFLOW_TRACKING_USERNAME }}
   MLFLOW_TRACKING_PASSWORD: ${{ secrets.MLFLOW_TRACKING_PASSWORD }}
-  APP_URL: ${{ vars.APP_URL }}
-  ADMIN_TOKEN: ${{ secrets.ADMIN_TOKEN }}
+
 
 jobs:
   rollback:
@@ -66,7 +74,7 @@ jobs:
 
       - name: Show the champion before
         run: |
-          python -m src.registry.registry_ops info --alias champion
+          python -m src.registry.registry_ops --name "$MODEL_NAME" info --alias champion
 
       - name: Restore the approved version
         id: rollback
@@ -74,9 +82,9 @@ jobs:
           TARGET_VERSION: ${{ inputs.target_version }}
         run: |
           if [ -n "$TARGET_VERSION" ]; then
-            python -m src.registry.registry_ops promote --version "$TARGET_VERSION"
+            python -m src.registry.registry_ops --name "$MODEL_NAME" promote --version "$TARGET_VERSION"
           else
-            python -m src.registry.registry_ops rollback
+            python -m src.registry.registry_ops --name "$MODEL_NAME" rollback
           fi
 
       - name: Write a summary
@@ -85,10 +93,14 @@ jobs:
           AFTER: ${{ steps.rollback.outputs.champion_after }}
         run: |
           echo "### Rollback" >> "$GITHUB_STEP_SUMMARY"
+          echo "Model: $MODEL_NAME" >> "$GITHUB_STEP_SUMMARY"
           echo "Champion moved from version ${BEFORE:-none} to version ${AFTER}." >> "$GITHUB_STEP_SUMMARY"
 
       - name: Verify the live app serves the restored version
+        if: env.MODEL_NAME == 'complaintiq-model'
         env:
+          APP_URL: ${{ vars.APP_URL }}
+          ADMIN_TOKEN: ${{ secrets.ADMIN_TOKEN }}
           EXPECTED_VERSION: ${{ steps.rollback.outputs.champion_after }}
         run: |
           python -m scripts.verify_live_model --expected-version "$EXPECTED_VERSION"
