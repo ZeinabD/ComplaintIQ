@@ -239,3 +239,39 @@ def test_loader_uses_champion_even_when_newer_candidate_exists(monkeypatch):
     assert fresh_manager.version == "3"
     assert fresh_manager.dataset_version == "v1"
     assert fresh_manager.ready is True
+
+
+
+
+def test_reload_while_another_reload_is_running_returns_409(monkeypatch):
+    monkeypatch.setenv("ADMIN_TOKEN", "test-token")
+    calls = []
+    monkeypatch.setattr(manager, "load_champion_model", lambda: calls.append("load"))
+    setup_fake_model()
+
+    client = TestClient(app)
+    assert manager.lock.acquire(blocking=False)  # simulate a reload in progress
+    try:
+        response = client.post("/admin/reload", headers={"X-Admin-Token": "test-token"})
+    finally:
+        manager.lock.release()
+
+    assert response.status_code == 409
+    assert calls == []
+    assert manager.version == "test-version"
+
+
+def test_lock_is_released_after_a_failed_reload(monkeypatch):
+    monkeypatch.setenv("ADMIN_TOKEN", "test-token")
+
+    def failing_load():
+        raise RuntimeError("registry unavailable")
+
+    monkeypatch.setattr(manager, "load_champion_model", failing_load)
+    setup_fake_model()
+
+    client = TestClient(app)
+    response = client.post("/admin/reload", headers={"X-Admin-Token": "test-token"})
+
+    assert response.status_code == 503
+    assert not manager.lock.locked()

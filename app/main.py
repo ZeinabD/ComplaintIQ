@@ -182,6 +182,7 @@ def reload_model(x_admin_token: str | None = Header(default=None)):
     """Re-resolve the champion alias and reload the model without restarting.
 
     Disabled (404) unless the ADMIN_TOKEN environment variable is set.
+    Returns 409 if another reload is already running.
     """
     admin_token = os.environ.get("ADMIN_TOKEN")
     if not admin_token:
@@ -194,15 +195,19 @@ def reload_model(x_admin_token: str | None = Header(default=None)):
 
     previous_version = manager.version
 
-    with manager.lock:
-        try:
-            manager.load_champion_model()
-        except Exception:
-            logger.exception("Model reload failed.")
-            raise HTTPException(
-                status_code=503,
-                detail="Reload failed; the previously loaded model is unchanged.",
-            )
+    # Do not queue a second full model load behind the first one.
+    if not manager.lock.acquire(blocking=False):
+        raise HTTPException(status_code=409, detail="Reload already in progress.")
+    try:
+        manager.load_champion_model()
+    except Exception:
+        logger.exception("Model reload failed.")
+        raise HTTPException(
+            status_code=503,
+            detail="Reload failed; the previously loaded model is unchanged.",
+        )
+    finally:
+        manager.lock.release()
 
     return {
         "status": "reloaded",
