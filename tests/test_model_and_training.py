@@ -259,3 +259,13 @@ def test_invalid_parameter_with_the_alias_present_is_not_hidden_as_none():
     c = Odd()
     c.aliases["champion"] = "4"
     assert registry_ops.get_alias_version(c, "m", "champion") == "4"
+
+
+def test_config_resolution_prefers_explicit_then_version_specific_then_default(tmp_path):
+    (tmp_path / "configs").mkdir()
+    (tmp_path / "configs" / "training.yaml").write_text("seed: 1\n")
+    assert train.resolve_config("v1", root=tmp_path) == tmp_path / "configs" / "training.yaml"
+    (tmp_path / "configs" / "training_v2.yaml").write_text("seed: 2\n")
+    assert train.resolve_config("v2", root=tmp_path) == tmp_path / "configs" / "training_v2.yaml"
+    assert train.resolve_config("v1", root=tmp_path) == tmp_path / "configs" / "training.yaml"
+    assert train.resolve_config("v2", explicit="x.yaml", root=tmp_path) == Path("x.yaml")
