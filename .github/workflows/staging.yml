@@ -1,0 +1,30 @@
+name: ComplaintIQ Staging validation
+
+on:
+  push:
+    branches: [staging]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate-release-candidate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Build the release candidate image
+        run: docker build -t complaintiq-api:${{ github.sha }} .
+
+      - name: Start the image with an offline test model and smoke test it
+        run: bash scripts/container_smoke_test.sh complaintiq-api:${{ github.sha }}
+
+      - name: Write a summary
+        if: success()
+        run: |
+          echo "### Staging validation passed" >> "$GITHUB_STEP_SUMMARY"
+          echo "Release candidate commit: ${{ github.sha }}" >> "$GITHUB_STEP_SUMMARY"
