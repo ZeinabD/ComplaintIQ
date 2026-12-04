@@ -1,4 +1,8 @@
-const BASE = (import.meta.env.VITE_API_URL ?? "http://localhost:8000").replace(/\/$/, "");
+// VITE_API_URL points the app at another server. Without it, a production build calls the
+// server that served the page (the container serves the frontend and the API together),
+// and `npm run dev` calls localhost:8000.
+const DEFAULT_API = import.meta.env.PROD ? "" : "http://localhost:8000";
+const BASE = (import.meta.env.VITE_API_URL ?? DEFAULT_API).replace(/\/$/, "");
 
 // Name of the JSON field your POST /predict expects. Change if yours differs.
 const REQUEST_FIELD = "text";
@@ -55,7 +59,7 @@ export function normalizeResult(raw) {
   const conf = first(r, ["confidence", "confidences", "confidence_scores", "scores"]);
   const hasConf = conf && typeof conf === "object";
 
-  const topRaw = first(r, ["top_3_issues", "top_three_issues", "top3_issues", "top_issues", "top_3"]) ?? [];
+  const topRaw = first(r, ["issue_top3", "top_3_issues", "top_three_issues", "top3_issues", "top_issues", "top_3"]) ?? [];
   const entries = Array.isArray(topRaw) ? topRaw : Object.entries(topRaw);
   const top = entries.slice(0, 3).map((e) => {
     if (Array.isArray(e)) return { label: String(e[0]), pct: toPct(e[1]) };
