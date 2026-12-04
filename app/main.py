@@ -4,11 +4,13 @@ import os
 import secrets
 import threading
 from contextlib import asynccontextmanager
+from pathlib import Path
 
 import mlflow
 import pandas as pd
 from fastapi import FastAPI, Header, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.staticfiles import StaticFiles
 from mlflow import MlflowClient
 from pydantic import BaseModel, Field
 
@@ -259,3 +261,22 @@ def predict(payload: PredictionRequest):
             status_code=500,
             detail="An error occurred while processing the complaint.",
         )
+
+
+# --------------------------------------------------
+# Frontend (the built React app; the Dockerfile copies it to /app/static)
+# --------------------------------------------------
+
+STATIC_DIR = Path(__file__).resolve().parent.parent / "static"
+
+
+def mount_frontend(application: FastAPI, directory: Path) -> bool:
+    """Serve the built frontend from `directory`; return False if it does not exist."""
+    if not directory.is_dir():
+        return False
+    application.mount("/", StaticFiles(directory=directory, html=True), name="frontend")
+    return True
+
+
+# Mounted last, so every API route defined above takes priority.
+mount_frontend(app, STATIC_DIR)
