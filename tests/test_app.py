@@ -1,9 +1,10 @@
 
 import pandas as pd
+from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
 from app import main as main_module
-from app.main import ModelManager, app, manager
+from app.main import ModelManager, app, manager, mount_frontend
 
 
 class FakeModel:
@@ -275,3 +276,42 @@ def test_lock_is_released_after_a_failed_reload(monkeypatch):
 
     assert response.status_code == 503
     assert not manager.lock.locked()
+
+
+def test_too_long_complaint_rejected(monkeypatch):
+    monkeypatch.setattr(manager, "load_champion_model", lambda: None)
+    setup_fake_model()
+
+    with TestClient(app) as client:
+        response = client.post("/predict", json={"text": "x" * 10001})
+
+    assert response.status_code == 422
+
+
+def test_missing_or_wrong_typed_text_field_rejected(monkeypatch):
+    monkeypatch.setattr(manager, "load_champion_model", lambda: None)
+    setup_fake_model()
+
+    with TestClient(app) as client:
+        for payload in ({}, {"wrong": "field"}, {"text": None}, {"text": ["a", "b"]}):
+            response = client.post("/predict", json=payload)
+            assert response.status_code == 422, payload
+
+
+def test_frontend_is_served_without_shadowing_the_api(tmp_path):
+    (tmp_path / "index.html").write_text("<html><body>ComplaintIQ</body></html>", encoding="utf-8")
+    test_app = FastAPI()
+
+    @test_app.get("/health")
+    def health():
+        return {"status": "alive"}
+
+    assert mount_frontend(test_app, tmp_path) is True
+
+    client = TestClient(test_app)
+    assert client.get("/health").json() == {"status": "alive"}
+    assert "ComplaintIQ" in client.get("/").text
+
+
+def test_frontend_mount_is_skipped_when_the_folder_is_missing(tmp_path):
+    assert mount_frontend(FastAPI(), tmp_path / "missing") is False
