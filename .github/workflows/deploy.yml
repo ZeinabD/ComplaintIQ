@@ -1,0 +1,64 @@
+name: ComplaintIQ Deploy
+
+on:
+  push:
+    branches:
+      - main
+      - feature/deploy-image # TEMPORARY: test the build and publish from the feature branch; remove before merging
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+jobs:
+  build-verify-publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Work out the image name
+        id: meta
+        run: |
+          repo=$(echo "$GITHUB_REPOSITORY" | tr '[:upper:]' '[:lower:]')
+          echo "image=ghcr.io/${repo}" >> "$GITHUB_OUTPUT"
+
+      - name: Build the image
+        env:
+          IMAGE: ${{ steps.meta.outputs.image }}
+        run: |
+          docker build \
+            --label "org.opencontainers.image.source=${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}" \
+            --label "org.opencontainers.image.revision=${GITHUB_SHA}" \
+            -t "${IMAGE}:${GITHUB_SHA}" .
+
+      - name: Start the image with an offline test model and smoke test it
+        env:
+          IMAGE: ${{ steps.meta.outputs.image }}
+        run: bash scripts/container_smoke_test.sh "${IMAGE}:${GITHUB_SHA}"
+
+      - name: Log in to the GitHub container registry
+        env:
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: echo "$TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+
+      - name: Publish the verified image (tagged with the commit SHA)
+        env:
+          IMAGE: ${{ steps.meta.outputs.image }}
+        run: |
+          docker push "${IMAGE}:${GITHUB_SHA}"
+          digest=$(docker inspect --format='{{index .RepoDigests 0}}' "${IMAGE}:${GITHUB_SHA}")
+          {
+            echo "### Verified image published"
+            echo "Tag: ${IMAGE}:${GITHUB_SHA}"
+            echo "Digest: ${digest}"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      # TODO: platform deploy step, readiness wait and live HTTP smoke test (added once hosting is chosen).
