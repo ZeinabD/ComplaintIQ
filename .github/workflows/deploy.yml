@@ -135,6 +135,28 @@ jobs:
         with:
           service-name: ${{ env.ECS_SERVICE }}
           image: ${{ needs.build-verify-publish.outputs.image }}
+          execution-role-arn: arn:aws:iam::567232661673:role/ecsTaskExecutionRole
+          infrastructure-role-arn: arn:aws:iam::567232661673:role/ecsInfrastructureRoleForExpressServices
+          # The service settings are repeated on purpose. The action creates or updates the service from
+          # these inputs, and anything left out might fall back to Express Mode defaults (port 80, /ping, 1 vCPU).
+          container-port: 8000
+          health-check-path: /health
+          cpu: '512'
+          memory: '1024'
+          min-task-count: 1
+          max-task-count: 1
+          log-group: /ecs/complaintiq
+          log-stream-prefix: complaintiq
+          environment-variables: |
+            [
+              {"name": "MLFLOW_TRACKING_URI", "value": "https://dagshub.com/ZeinabD/ComplaintIQ.mlflow"},
+              {"name": "MLFLOW_TRACKING_USERNAME", "value": "MiaJanbein"}
+            ]
+          secrets: |
+            [
+              {"name": "MLFLOW_TRACKING_PASSWORD", "valueFrom": "arn:aws:ssm:us-east-1:567232661673:parameter/complaintiq/MLFLOW_TRACKING_PASSWORD"},
+              {"name": "ADMIN_TOKEN", "valueFrom": "arn:aws:ssm:us-east-1:567232661673:parameter/complaintiq/ADMIN_TOKEN"}
+            ]
 
       - name: Wait until the new deployment has finished rolling out
         env:
