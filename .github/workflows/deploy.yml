@@ -135,8 +135,8 @@ jobs:
         with:
           service-name: ${{ env.ECS_SERVICE }}
           image: ${{ needs.build-verify-publish.outputs.image }}
-          execution-role-arn: arn:aws:iam::567232661673:role/ecsTaskExecutionRole
-          infrastructure-role-arn: arn:aws:iam::567232661673:role/ecsInfrastructureRoleForExpressServices
+          execution-role-arn: arn:aws:iam::567232661673:role/service-role/ecsTaskExecutionRole
+          infrastructure-role-arn: arn:aws:iam::567232661673:role/service-role/ecsInfrastructureRoleForExpressServices
           # The service settings are repeated on purpose. The action creates or updates the service from
           # these inputs, and anything left out might fall back to Express Mode defaults (port 80, /ping, 1 vCPU).
           container-port: 8000
