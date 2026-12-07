@@ -21,13 +21,13 @@ PowerShell:
 
 ```powershell
 $body = @{ text = "I was charged a late fee on my credit card even though I paid on time." } | ConvertTo-Json
-Invoke-RestMethod -Method Post -Uri "<SERVICE-URL>/predict" -ContentType "application/json" -Body $body
+Invoke-RestMethod -Method Post -Uri "https://co-aa894e4e900e484d929099ab2f76db14.ecs.us-east-1.on.aws/predict" -ContentType "application/json" -Body $body
 ```
 
 curl:
 
 ```bash
-curl -s -X POST "<SERVICE-URL>/predict" -H "Content-Type: application/json" \
+curl -s -X POST "https://co-aa894e4e900e484d929099ab2f76db14.ecs.us-east-1.on.aws/predict" -H "Content-Type: application/json" \
   -d '{"text": "I was charged a late fee on my credit card even though I paid on time."}'
 ```
 
@@ -47,5 +47,16 @@ When the model is not loaded yet, `POST /predict` returns 503 and `GET /ready` r
 
 ## Results on the production service
 
-_To be filled in after the production deployment: model version, and the product and issue group
-returned for each sample._
+Service: https://co-aa894e4e900e484d929099ab2f76db14.ecs.us-east-1.on.aws
+
+Model answering: `complaintiq-model` version 3 (alias `champion`, dataset v1). The predictions below were returned by the live service for the seven invented complaints above; they are model outputs, not ground truth.
+
+| # | Topic | Product (confidence) | Issue group (confidence) | Top 3 Issue groups |
+|---|---|---|---|---|
+| 1 | Credit card fee | Credit card or prepaid card (95.5%) | Fees or interest (99.1%) | Fees or interest; Incorrect information on your report; Problem when making payments |
+| 2 | Credit report error | Credit reporting, credit repair services, or other personal consumer reports (95.9%) | Incorrect information on your report (71.0%) | Incorrect information on your report; Problem with a credit reporting company's investigation into an existing problem; Improper use of your report |
+| 3 | Debt collection | Debt collection (99.8%) | Other (50.1%) | Other; Communication tactics; Attempts to collect debt not owed |
+| 4 | Mortgage payments | Mortgage (95.7%) | Trouble during payment process (96.3%) | Trouble during payment process; Problem with a credit reporting company's investigation into an existing problem; Incorrect information on your report |
+| 5 | Bank account closed | Checking or savings account (97.1%) | Closing an account (84.3%) | Closing an account; Managing an account; Other |
+| 6 | Student loan servicer | Student loan (91.4%) | Dealing with your lender or servicer (95.6%) | Dealing with your lender or servicer; Incorrect information on your report; Struggling to pay your loan |
+| 7 | Money transfer | Money transfer, virtual currency, or money service (79.9%) | Other (63.1%) | Other; Fraud or scam; Charged fees or interest you didn't expect |
