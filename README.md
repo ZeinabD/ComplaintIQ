@@ -2,7 +2,7 @@
 
 Classifies consumer-complaint narratives from the CFPB database into a **Product** (9 classes) and an **Issue group** (32 groups). Final-year project, *Machine learning in production*.
 
-Production URL: _to be added after deployment_ <!-- TODO before submission -->
+Production URL: https://co-aa894e4e900e484d929099ab2f76db14.ecs.us-east-1.on.aws (AWS ECS Express Mode, HTTPS; `GET /model-info` shows which model version it serves)
 
 Sample inputs for trying the service: [`sample_inputs.md`](sample_inputs.md).
 
@@ -16,6 +16,7 @@ Sample inputs for trying the service: [`sample_inputs.md`](sample_inputs.md).
 | Web API | FastAPI, loads the model the `champion` alias points to | `app/` |
 | Web UI | React + Vite, built into the Docker image and served by the API at `/` | `frontend/` |
 | Automation | GitHub Actions | `.github/workflows/` |
+| Hosting | AWS ECS Express Mode (Fargate) behind an Application Load Balancer; image in Amazon ECR; secrets in AWS Parameter Store | `.github/workflows/deploy.yml`, `DEPLOYMENT.md` section 8 |
 
 Data sources, versions and split design: [`ml/README_data.md`](ml/README_data.md). Metrics, quality gates and the evidence for the production model: [`ml/README_experiments.md`](ml/README_experiments.md). Deployment, twelve-factor mapping and the demonstration evidence: [`DEPLOYMENT.md`](DEPLOYMENT.md).
 
@@ -37,9 +38,9 @@ feature/* -> dev -> staging -> main
 | `staging.yml` | push to `staging` (every merge into it), manual | Builds the release candidate image tagged with the commit SHA and runs the same container smoke test |
 | `ct.yml` (continuous training) | manual (`workflow_dispatch`) | Inputs: `dataset_version` (v1 or v2), `smoke_test` (default true), `model_name` (`complaintiq-model` or `complaintiq-model-staging`), `rule_file` (production or staging promotion rule). Pulls the selected dataset from Azure, validates it, scores the champion, applies the retrain rule, trains a candidate, compares both on the same chronological holdout, promotes or retains, logs the decision in MLflow, then verifies the live app (production model only) |
 | `rollback.yml` | manual (`workflow_dispatch`) | Inputs: `model_name` and optional `target_version`. Empty target swaps back to the previous champion; a number restores that exact version. Then verifies the live app (production model only) |
-| Production deploy | merge to `main` | **Planned** (TODO): deploy the verified commit-tagged image, wait for readiness, HTTP smoke test with a real prediction and the expected model version |
+| `deploy.yml` | push to `main`, manual | Builds the image, runs the offline container smoke test, publishes it to Amazon ECR tagged with the commit SHA (login through GitHub OIDC, no stored AWS keys), updates the ECS Express Mode service, waits for the rollout to finish, then runs a live smoke test against `APP_URL`: ready, the registry's champion version, a real prediction |
 
-The live-app checks in `ct.yml` and `rollback.yml` skip with a notice until the repository variable `APP_URL` and the secret `ADMIN_TOKEN` exist.
+The live-app checks in `ct.yml` and `rollback.yml` run against `APP_URL` with the secret `ADMIN_TOKEN` and skip with a notice if either is not set. They have been run against the live service (see `DEPLOYMENT.md` section 7).
 
 ## Run it locally
 
@@ -92,7 +93,7 @@ Everything is configured through environment variables. Copy [`.env.example`](.e
 | `PORT` | Port the server listens on (default 8000) |
 | `VITE_API_URL` | Frontend build setting. A production build calls the server that served the page; set this only to point the UI at a different API |
 
-GitHub Actions uses the secrets `MLFLOW_TRACKING_URI`, `MLFLOW_TRACKING_USERNAME`, `MLFLOW_TRACKING_PASSWORD`, `AZURE_STORAGE_SAS_TOKEN` and `ADMIN_TOKEN`, and the repository variable `APP_URL` (the live service URL).
+GitHub Actions uses the secrets `MLFLOW_TRACKING_URI`, `MLFLOW_TRACKING_USERNAME`, `MLFLOW_TRACKING_PASSWORD`, `AZURE_STORAGE_SAS_TOKEN` and `ADMIN_TOKEN`, and the repository variables `APP_URL` (the live service URL) and `AWS_ROLE_ARN` (the role GitHub assumes through OIDC).
 
 ## API
 
