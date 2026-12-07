@@ -1,0 +1,84 @@
+{
+  "dataset_version": "v2",
+  "n_rows": 281128,
+  "features": {
+    "text_length": {
+      "type": "numeric",
+      "edges": [
+        181.0,
+        300.0,
+        417.0,
+        535.0,
+        676.0,
+        853.0,
+        1101.0,
+        1466.0,
+        2235.0
+      ],
+      "proportions": [
+        0.099887,
+        0.100033,
+        0.099702,
+        0.100029,
+        0.099919,
+        0.100342,
+        0.099816,
+        0.10025,
+        0.099926,
+        0.100097
+      ]
+    },
+    "word_count": {
+      "type": "numeric",
+      "edges": [
+        32.0,
+        54.0,
+        74.0,
+        97.0,
+        122.0,
+        154.0,
+        200.0,
+        266.0,
+        404.0
+      ],
+      "proportions": [
+        0.097116,
+        0.099058,
+        0.099809,
+        0.102405,
+        0.098293,
+        0.100613,
+        0.102092,
+        0.100381,
+        0.100136,
+        0.100097
+      ]
+    },
+    "product_share": {
+      "type": "categorical",
+      "categories": [
+        "Checking or savings account",
+        "Credit card or prepaid card",
+        "Credit reporting, credit repair services, or other personal consumer reports",
+        "Debt collection",
+        "Money transfer, virtual currency, or money service",
+        "Mortgage",
+        "Payday loan, title loan, or personal loan",
+        "Student loan",
+        "Vehicle loan or lease"
+      ],
+      "proportions": [
+        0.057582,
+        0.100171,
+        0.492196,
+        0.179057,
+        0.024508,
+        0.077445,
+        0.017302,
+        0.028009,
+        0.023729,
+        0.0
+      ]
+    }
+  }
+}
