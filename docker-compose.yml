@@ -2,6 +2,8 @@
 #   docker compose up --build -d api     (the API only)
 #   docker compose up -d                 (everything)
 # This is for the monitoring exercise; production runs on AWS from deploy.yml.
+# Machine-specific network settings (DNS servers, host entries) belong in an
+# uncommitted docker-compose.override.yml, which Compose merges automatically.
 services:
   api:
     build:
@@ -16,9 +18,6 @@ services:
       LOG_LEVEL: ${LOG_LEVEL:-INFO}
     ports:
       - "8000:8000"
-    dns:
-      - 1.1.1.1
-      - 8.8.8.8
     logging:
       driver: json-file
       options:
