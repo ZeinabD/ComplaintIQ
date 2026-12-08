@@ -32,3 +32,4 @@ mlflow.db
 mlartifacts/
 
 .env.docker
+docker-compose.override.yml
