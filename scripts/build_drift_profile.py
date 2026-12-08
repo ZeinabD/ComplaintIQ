@@ -17,7 +17,7 @@ import pandas as pd
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from src.monitoring.drift import PROFILE_DIR, build_profile  # noqa: E402
+from src.monitoring.drift import PROFILE_DIR, build_profile
 
 ID, PRODUCT, TEXT = "Complaint ID", "Product", "Consumer complaint narrative"
 
