@@ -1,0 +1,287 @@
+apiVersion: 1
+groups:
+    - orgId: 1
+      name: complaintiq-alerts
+      folder: ComplaintIQ
+      interval: 1m
+      rules:
+        - uid: cg6mueknp2ccge
+          title: API down
+          condition: C
+          data:
+            - refId: A
+              relativeTimeRange:
+                from: 600
+                to: 0
+              datasourceUid: PBFA97CFB590B2093
+              model:
+                editorMode: code
+                expr: up{job="api"}
+                instant: true
+                intervalMs: 1000
+                legendFormat: __auto
+                maxDataPoints: 43200
+                range: false
+                refId: A
+            - refId: C
+              queryType: expression
+              datasourceUid: __expr__
+              model:
+                conditions:
+                    - evaluator:
+                        params:
+                            - 1
+                        type: lt
+                      operator:
+                        type: and
+                      query:
+                        params:
+                            - C
+                      reducer:
+                        params: []
+                        type: last
+                      type: query
+                datasource:
+                    type: __expr__
+                    uid: __expr__
+                expression: A
+                intervalMs: 1000
+                maxDataPoints: 43200
+                refId: C
+                type: threshold
+          noDataState: NoData
+          execErrState: Error
+          for: 1m
+          annotations:
+            description: 'Meaning: Prometheus cannot reach the API. Check: docker compose ps, then docker compose logs api. Action: restart the container; if it keeps failing, check the registry credentials and network.'
+            summary: 'The ComplaintIQ API target has been down for 1 minute: Prometheus cannot reach /metrics.'
+          labels:
+            severity: critical
+          isPaused: false
+          notification_settings:
+            receiver: Zeinab15
+            repeat_interval: 1h
+        - uid: bg6muknu8bi0wd
+          title: Data drift
+          condition: C
+          data:
+            - refId: A
+              relativeTimeRange:
+                from: 600
+                to: 0
+              datasourceUid: PBFA97CFB590B2093
+              model:
+                editorMode: code
+                expr: feature_drift
+                instant: true
+                intervalMs: 1000
+                legendFormat: __auto
+                maxDataPoints: 43200
+                range: false
+                refId: A
+            - refId: C
+              queryType: expression
+              datasourceUid: __expr__
+              model:
+                conditions:
+                    - evaluator:
+                        params:
+                            - 0.2
+                        type: gt
+                      operator:
+                        type: and
+                      query:
+                        params:
+                            - C
+                      reducer:
+                        params: []
+                        type: last
+                      type: query
+                datasource:
+                    type: __expr__
+                    uid: __expr__
+                expression: A
+                intervalMs: 1000
+                maxDataPoints: 43200
+                refId: C
+                type: threshold
+          noDataState: OK
+          execErrState: Error
+          for: 2m
+          annotations:
+            description: 'Meaning: incoming complaints differ from the training data. Check: which feature drifted on the dashboard and whether the traffic is real. Action: investigate; do NOT retrain automatically. If the shift is real, follow the playbook in MONITORING.md.'
+            summary: Input drift on feature {{ $labels.feature }} is at or above 0.20. Investigate the traffic and the model. Do not retrain automatically.
+          labels:
+            severity: warning
+          isPaused: false
+          notification_settings:
+            receiver: Zeinab15
+            repeat_interval: 12h
+        - uid: bg6muobg08c8wd
+          title: High error rate
+          condition: C
+          data:
+            - refId: A
+              relativeTimeRange:
+                from: 600
+                to: 0
+              datasourceUid: PBFA97CFB590B2093
+              model:
+                editorMode: code
+                expr: 100 * sum(rate(http_requests_total{path="/predict",status=~"5.."}[2m])) / sum(rate(http_requests_total{path="/predict"}[2m]))
+                instant: true
+                intervalMs: 1000
+                legendFormat: __auto
+                maxDataPoints: 43200
+                range: false
+                refId: A
+            - refId: C
+              queryType: expression
+              datasourceUid: __expr__
+              model:
+                conditions:
+                    - evaluator:
+                        params:
+                            - 5
+                        type: gt
+                      operator:
+                        type: and
+                      query:
+                        params:
+                            - C
+                      reducer:
+                        params: []
+                        type: last
+                      type: query
+                datasource:
+                    type: __expr__
+                    uid: __expr__
+                expression: A
+                intervalMs: 1000
+                maxDataPoints: 43200
+                refId: C
+                type: threshold
+          noDataState: OK
+          execErrState: Error
+          for: 1m
+          annotations:
+            description: 'Meaning: more than 5% of predictions fail with 5xx. Check: the error lines in the logs (jq filter on level error) and /ready. Action: fix the cause; if a new model is at fault, run the rollback workflow.'
+            summary: More than 5% of /predict requests failed with a 5xx status over 2 minutes.
+          labels:
+            severity: critical
+          isPaused: false
+          notification_settings:
+            receiver: Zeinab15
+            repeat_interval: 1h
+        - uid: eg6ne24375fcwc
+          title: High Latency
+          condition: C
+          data:
+            - refId: A
+              relativeTimeRange:
+                from: 600
+                to: 0
+              datasourceUid: PBFA97CFB590B2093
+              model:
+                editorMode: code
+                expr: histogram_quantile(0.95, sum by (le) (rate(http_request_duration_seconds_bucket{path="/predict"}[5m])))
+                instant: true
+                intervalMs: 1000
+                legendFormat: __auto
+                maxDataPoints: 43200
+                range: false
+                refId: A
+            - refId: C
+              queryType: expression
+              datasourceUid: __expr__
+              model:
+                conditions:
+                    - evaluator:
+                        params:
+                            - 0.005
+                        type: gt
+                      operator:
+                        type: and
+                      query:
+                        params:
+                            - C
+                      reducer:
+                        params: []
+                        type: last
+                      type: query
+                datasource:
+                    type: __expr__
+                    uid: __expr__
+                expression: A
+                intervalMs: 1000
+                maxDataPoints: 43200
+                refId: C
+                type: threshold
+          noDataState: NoData
+          execErrState: Error
+          for: 1m
+          annotations:
+            description: 'Meaning: predictions are slow. Check: the latency panel and the host''s CPU and memory. Action: look for oversized inputs or an overloaded host.'
+            summary: The 95th percentile latency of /predict has been above 1 second for 5 minutes.
+          labels:
+            severity: warning
+          isPaused: false
+          notification_settings:
+            receiver: Zeinab15
+            repeat_interval: 12h
+        - uid: dg6ne5evrb75sd
+          title: No model loaded
+          condition: C
+          data:
+            - refId: A
+              relativeTimeRange:
+                from: 600
+                to: 0
+              datasourceUid: PBFA97CFB590B2093
+              model:
+                editorMode: code
+                expr: sum(model_info) or vector(0)
+                instant: true
+                intervalMs: 1000
+                legendFormat: __auto
+                maxDataPoints: 43200
+                range: false
+                refId: A
+            - refId: C
+              queryType: expression
+              datasourceUid: __expr__
+              model:
+                conditions:
+                    - evaluator:
+                        params:
+                            - 1
+                        type: lt
+                      operator:
+                        type: and
+                      query:
+                        params:
+                            - C
+                      reducer:
+                        params: []
+                        type: last
+                      type: query
+                datasource:
+                    type: __expr__
+                    uid: __expr__
+                expression: A
+                intervalMs: 1000
+                maxDataPoints: 43200
+                refId: C
+                type: threshold
+          noDataState: NoData
+          execErrState: Error
+          for: 2m
+          annotations:
+            description: 'Meaning: the API runs but /ready returns 503. Check: docker compose logs api for champion_load_failed. Action: check the DagsHub credentials and that a champion alias exists, then restart the API or call /admin/reload.'
+            summary: The API is running but no model is loaded, so it cannot predict.
+          labels:
+            severity: critical
+          isPaused: false
+          notification_settings:
+            receiver: Zeinab15
+            repeat_interval: 1h

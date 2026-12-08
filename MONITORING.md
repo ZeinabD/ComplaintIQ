@@ -1,6 +1,7 @@
 # Logging, monitoring and alerting
 
-This document describes how the ComplaintIQ API is observed: what it logs, which numbers it exposes, how drift is measured, the dashboard, the three email alerts, and how a model rollback shows up. Everything here was run locally with Docker Compose against the real DagsHub registry. The production service on AWS runs the same image; Prometheus and Grafana are not deployed there (see "Limits").
+This document describes how the ComplaintIQ API is observed: what it logs, which numbers it exposes, how drift is measured, the dashboard, the five email alerts, and how a model rollback shows up.
+Everything on the monitoring stack was run locally with Docker Compose against the real DagsHub registry. The production service on AWS runs the same image (JSON logs and `/metrics` included); Prometheus, Grafana and the alerts are not deployed there (see sections 9 and 11).
 
 ## 1. How the pieces fit
 
@@ -104,17 +105,23 @@ Each comparison is a Population Stability Index (PSI): 0 means identical, and 0.
 
 Grafana sends mail through a Mailtrap sandbox inbox, which catches the emails on the Mailtrap website instead of delivering them. Each rule has a short summary; on the error-rate and drift rules the "no data" state is set to Normal, so that restarting the API does not send "no data" emails.
 
-| Rule | Condition | Pending |
-|---|---|---|
-| API down | `up{job="api"}` below 1 | 1 minute |
-| High error rate | 5xx share of `/predict` above 5 % over 2 minutes | 1 minute |
-| Data drift | any `feature_drift` above 0.20; the summary says to investigate and not to retrain automatically | 2 minutes |
+| Rule | Condition | Pending | Severity | Repeat |
+|---|---|---|---|---|
+| API down | `up{job="api"}` below 1 | 1 minute | critical | 1 h |
+| High error rate | 5xx share of `/predict` above 5 % over 2 minutes | 1 minute | critical | 1 h |
+| No model loaded | `sum(model_info) or vector(0)` below 1 | 2 minutes | critical | 1 h |
+| High latency | 95th percentile of `/predict` above 1 second over 5 minutes | 5 minutes | warning | 12 h |
+| Data drift | any `feature_drift` above 0.20; the summary says to investigate and not to retrain automatically | 2 minutes | warning | 12 h |
+
+Every rule carries a `severity` label and a runbook in its description (what it means, what to check, what to do); the playbook in section 11 is the longer version. Critical alerts repeat every hour and warnings every 12 hours. Notifications go straight to one email contact point; routing by label through the notification policy tree is possible but was not set up.
 
 How each alert was triggered:
 
 1. **API down:** `docker compose stop api`, then `docker compose start api`.
 2. **High error rate:** the application cannot be made to fail with bad input, because invalid input gives 422, which is a client error, not a 5xx. The API was started with a wrong DagsHub password instead. It starts, cannot load the model, reports not ready, and answers every `/predict` with 503. Then `python scripts/replay.py --dataset-version v1 --limit 1200 --rate 5`. Afterwards the correct password was restored.
 3. **Data drift:** a synthetic stress test, so that the trigger is clear and repeatable: every complaint cut to its first 8 words (`--truncate-words 8`). After the alert, normal traffic was replayed so the drift fell back below 0.20. (The chronological holdout, `--split holdout`, can be replayed too, but was not used for the alert.)
+4. **High latency:** the threshold was temporarily lowered to 0.005 s, then `python scripts/replay.py --dataset-version v1 --split train --shuffle --limit 900 --rate 5` pushed the 95th percentile above it. The `[FIRING:1]` email arrived, and the threshold was then restored to 1 s.
+5. **No model loaded:** the API was started with a wrong DagsHub password (set only for that shell, never written to a file), so no model loaded and `model_info` disappeared. The correct password was restored afterwards.
 
 Each alert was seen going Normal, Pending, Firing in Grafana and produced a `[FIRING:1]` email in the Mailtrap inbox.
 
@@ -136,15 +143,31 @@ The log shows the change, one `model_loaded` line per load, in time order:
 
 In Grafana, the query `model_info` over the period shows the series for version 3, then 4, then 3 again.
 
-## 9. Problems met
+## 8. Problems met
 
-- **Docker DNS.** Inside Docker Desktop on the development computer, name lookups failed intermittently ("Temporary failure in name resolution"), first for DagsHub and then for the Mailtrap SMTP host, which delayed a `[RESOLVED]` email: Grafana logged the failed sends and retried every 5 minutes. The API behaved as designed: it started, reported not ready (503) instead of crashing, and became ready once the lookup worked. The workaround is local only (`dns:` and `extra_hosts:` entries in an uncommitted `docker-compose.override.yml`).
+- **Docker DNS.** Inside Docker Desktop on the development computer, name lookups failed intermittently ("Temporary failure in name resolution"), first for DagsHub and then for the Mailtrap SMTP host, which delayed a `[RESOLVED]` email: Grafana logged the failed sends and retried every 5 minutes. The API behaved as designed: it started, reported not ready (503) instead of crashing, and became ready once the lookup worked. The workaround is local only (`dns:` and `extra_hosts:` entries in an uncommitted `docker-compose.override.yml`). A pinned address in `extra_hosts` later went stale and caused connection timeouts to Mailtrap until it was corrected.
 - **Port clashes.** Ports 8000, 9090 and 3000 were already used by containers from an earlier exercise and had to be stopped first.
 - **Mailtrap.** The sandbox does not deliver to real mailboxes; emails appear only in the Mailtrap inbox.
+- **Replay timeout.** One prediction stalled for about 11 seconds during the latency test and the replay script's 10-second timeout stopped it; the test was re-run.
 
-## 10. Limits
+## 9. What to do when an alert fires
 
-- Prometheus and Grafana run locally, not on AWS. The deployed service only exposes `/metrics`, which holds counters and no complaint text or secrets. It is public like the rest of the API.
-- Alerts reach a test inbox, not a real mailbox.
-- Drift watches inputs and predicted classes, not accuracy; no true labels arrive in production.
-- The drift trigger in the demonstration is synthetic (shortened texts).
+| Alert | Likely cause | First checks | Action |
+|---|---|---|---|
+| API down | Container stopped or crashed | `docker compose ps`, `docker compose logs api` | Restart the container. If it will not start, check the credentials and network |
+| No model loaded | Registry unreachable, or no champion alias | `GET /ready` returns 503; look for `champion_load_failed` in the logs | Fix the credentials or network, then restart the API or call `/admin/reload` |
+| High error rate | Model cannot predict, or a bad model was promoted | Error lines in the logs (`level == "error"`), `GET /model-info` | If a recent promotion is the cause, run the rollback workflow to the previous version |
+| High latency | Overloaded host or very large inputs | The latency and request panels, `text_length` in the logs | Reduce the load or investigate the inputs |
+| Data drift | Real change in the complaints, or unusual test traffic | Which feature drifted (dashboard), whether it is real traffic, the `drift_checked` log lines | Investigate first. If the shift is real and persistent, create a new dataset version and run the continuous-training workflow; its promotion rule decides whether the new model replaces the champion. If the new model misbehaves, run the rollback workflow |
+
+An alert never starts retraining by itself. Retraining and promotion stay a human decision with a recorded rule, as described in `DEPLOYMENT.md` (sections 4 and 5).
+
+## 10. Where it runs, and production logs
+
+| Part | Local (Docker Compose) | Production (AWS ECS) |
+|---|---|---|
+| JSON logs, `X-Request-ID` | yes (`docker compose logs api`) | yes, in CloudWatch, log group `/ecs/complaintiq` |
+| `GET /metrics` | yes | yes (version 3 served) |
+| Prometheus, Grafana dashboard, alert rules, Mailtrap | yes | no |
+
+On 8 December 2026 the production logs were read in CloudWatch: a `prediction_made` JSON line (model version, product, confidences, `latency_ms`, `text_length`, `word_count`, `request_id`, no complaint text) appeared after a prediction made through the live web page. Uvicorn's own plain-text access lines (the load balancer's `/health` checks) also appear there, because the production start command does not pass `--no-access-log`; they are harmless and were left as they are.
