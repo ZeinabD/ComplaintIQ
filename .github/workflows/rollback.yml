@@ -3,11 +3,6 @@ name: ComplaintIQ Rollback
 on:
   workflow_dispatch:
     inputs:
-      target_version:
-        description: Registry version to restore (leave empty to swap back to the previous champion)
-        type: string
-        required: false
-        default: ""
       model_name:
         description: Registered MLflow model to roll back
         type: choice
@@ -30,7 +25,6 @@ env:
   MLFLOW_TRACKING_USERNAME: ${{ secrets.MLFLOW_TRACKING_USERNAME }}
   MLFLOW_TRACKING_PASSWORD: ${{ secrets.MLFLOW_TRACKING_PASSWORD }}
 
-
 jobs:
   rollback:
     runs-on: ubuntu-latest
@@ -51,15 +45,6 @@ jobs:
           done
           [ "$missing" -eq 0 ]
 
-      - name: Check the target version input
-        env:
-          TARGET_VERSION: ${{ inputs.target_version }}
-        run: |
-          if [ -n "$TARGET_VERSION" ] && ! [[ "$TARGET_VERSION" =~ ^[0-9]+$ ]]; then
-            echo "::error::target_version must be a registry version number, for example 3."
-            exit 1
-          fi
-
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
@@ -76,16 +61,10 @@ jobs:
         run: |
           python -m src.registry.registry_ops --name "$MODEL_NAME" info --alias champion
 
-      - name: Restore the approved version
+      - name: Restore the previous champion
         id: rollback
-        env:
-          TARGET_VERSION: ${{ inputs.target_version }}
         run: |
-          if [ -n "$TARGET_VERSION" ]; then
-            python -m src.registry.registry_ops --name "$MODEL_NAME" promote --version "$TARGET_VERSION"
-          else
-            python -m src.registry.registry_ops --name "$MODEL_NAME" rollback
-          fi
+          python -m src.registry.registry_ops --name "$MODEL_NAME" rollback
 
       - name: Write a summary
         env:
@@ -94,7 +73,7 @@ jobs:
         run: |
           echo "### Rollback" >> "$GITHUB_STEP_SUMMARY"
           echo "Model: $MODEL_NAME" >> "$GITHUB_STEP_SUMMARY"
-          echo "Champion moved from version ${BEFORE:-none} to version ${AFTER}." >> "$GITHUB_STEP_SUMMARY"
+          echo "Champion restored from version ${BEFORE} to version ${AFTER}." >> "$GITHUB_STEP_SUMMARY"
 
       - name: Verify the live app serves the restored version
         if: env.MODEL_NAME == 'complaintiq-model'
