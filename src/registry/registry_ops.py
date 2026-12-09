@@ -3,7 +3,7 @@
     python -m src.registry.registry_ops version  --alias champion      # prints version or "none"
     python -m src.registry.registry_ops info     --alias champion      # version + dataset version it was trained on
     python -m src.registry.registry_ops promote  --version 7           # candidate -> champion
-    python -m src.registry.registry_ops rollback                        # swap champion <-> previous_champion
+    python -m src.registry.registry_ops rollback  # restore previous champion once
 
 Aliases used: "candidate" (latest trained model), "champion" (served by the app),
 "previous_champion" (what to return to on rollback). Functions take an MlflowClient so they
@@ -69,16 +69,37 @@ def promote(client, name: str, version: str) -> str | None:
     return current
 
 
+
 def rollback(client, name: str) -> tuple:
-    """Swap "champion" and "previous_champion". Returns (new_champion, replaced_champion)."""
-    previous = get_alias_version(client, name, PREVIOUS)
-    if previous is None:
-        raise RuntimeError("No previous_champion alias: there is nothing to roll back to.")
+    """Restore the previous champion once, then consume the rollback alias."""
     current = get_alias_version(client, name, CHAMPION)
+
+    if current is None:
+        raise RuntimeError("No champion alias exists.")
+
+    previous = get_alias_version(client, name, PREVIOUS)
+
+    # No older champion is available: safely keep serving the current one.
+    if previous is None:
+        raise RuntimeError(
+            f"No previous champion exists. Rollback refused. "
+            f"Current champion remains at version {current}."
+        )
+
+    # Validate the target before modifying aliases.
+    client.get_model_version(name, previous)
+
+    # Recover safely if an earlier rollback changed champion
+    # but failed while deleting the previous alias.
+    if previous == current:
+        client.delete_registered_model_alias(name, PREVIOUS)
+        return current, current
+
     client.set_registered_model_alias(name, CHAMPION, previous)
-    if current is not None:
-        client.set_registered_model_alias(name, PREVIOUS, current)
+    client.delete_registered_model_alias(name, PREVIOUS)
+
     return previous, current
+
 
 
 def _github_output(**values):
@@ -126,8 +147,16 @@ def main(argv=None) -> int:
         _github_output(champion_before=old or "", champion_after=args.version)
     else:
         new, old = rollback(client, args.name)
-        print(f"rolled back: champion {old or 'none'} -> {new}")
-        _github_output(champion_before=old or "", champion_after=new)
+
+        if new == old:
+            print(
+                f"No version change. Champion remains at version {new}; "
+                "a stale previous_champion alias was cleared."
+            )
+        else:
+            print(f"Rolled back: champion {old} -> {new}")
+
+        _github_output(champion_before=old, champion_after=new)
     return 0
 
 

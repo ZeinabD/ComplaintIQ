@@ -158,6 +158,9 @@ class FakeClient:
     def set_registered_model_alias(self, name, alias, version):
         self.aliases[alias] = str(version)
 
+    def delete_registered_model_alias(self, name, alias):
+        self.aliases.pop(alias, None)
+
     def set_model_version_tag(self, name, version, key, value):
         self.tags[(str(version), key)] = value
 
@@ -168,14 +171,24 @@ def test_first_promotion_has_no_previous():
     assert c.aliases == {"champion": "1"}
 
 
-def test_promote_remembers_previous_and_rollback_swaps():
+
+def test_promote_remembers_previous_and_rollback_consumes_previous():
     c = FakeClient()
     registry_ops.promote(c, "m", "1")
+
     assert registry_ops.promote(c, "m", "2") == "1"
     assert c.aliases == {"champion": "2", "previous_champion": "1"}
     assert c.tags[("2", "promoted_over")] == "1"
+
     assert registry_ops.rollback(c, "m") == ("1", "2")
-    assert c.aliases == {"champion": "1", "previous_champion": "2"}
+
+    # Previous champion is restored, and the rollback alias is consumed.
+    assert c.aliases == {"champion": "1"}
+
+    # A second rollback must not restore version 2.
+    with pytest.raises(RuntimeError, match="No previous champion exists"):
+        registry_ops.rollback(c, "m")
+
 
 
 def test_promote_unknown_version_changes_nothing():
@@ -189,7 +202,7 @@ def test_promote_unknown_version_changes_nothing():
 def test_rollback_without_previous_fails_and_other_errors_are_not_swallowed():
     c = FakeClient()
     registry_ops.promote(c, "m", "1")
-    with pytest.raises(RuntimeError, match="nothing to roll back"):
+    with pytest.raises(RuntimeError, match="No previous champion exists"):
         registry_ops.rollback(c, "m")
 
     class Broken(FakeClient):
@@ -198,6 +211,34 @@ def test_rollback_without_previous_fails_and_other_errors_are_not_swallowed():
 
     with pytest.raises(PermissionError):
         registry_ops.get_alias_version(Broken(), "m", "champion")
+
+
+def test_candidate_alias_is_not_used_as_rollback_fallback():
+    c = FakeClient(versions=("3", "4"))
+    c.aliases = {
+        "champion": "3",
+        "candidate": "4",
+    }
+
+    with pytest.raises(RuntimeError, match="No previous champion exists"):
+        registry_ops.rollback(c, "m")
+
+    # Neither alias changes. The rejected candidate remains only a candidate.
+    assert c.aliases == {
+        "champion": "3",
+        "candidate": "4",
+    }
+
+
+def test_rollback_cleans_stale_alias_when_it_matches_champion():
+    c = FakeClient()
+    c.aliases = {
+        "champion": "3",
+        "previous_champion": "3",
+    }
+
+    assert registry_ops.rollback(c, "m") == ("3", "3")
+    assert c.aliases == {"champion": "3"}
 
 
 # ----------------------------------------------------------------------------- reproducibility at a tag
