@@ -127,12 +127,12 @@ Each alert was seen going Normal, Pending, Firing in Grafana and produced a `[FI
 
 ## 7. Rollback and watch
 
-The `ComplaintIQ Rollback` workflow was used to move the production champion from version 3 to version 4 and back (the same mechanism as in `DEPLOYMENT.md`, section 7). Version 4 was never approved for production: it missed the promotion rule (+0.0021 against the required +0.005), and was used here only to make the version change visible.
+The ComplaintIQ Rollback workflow was used to move the production champion from version 3 to version 4 and back. This was done with the earlier version of the workflow, which accepted a target version. The workflow has since been tightened: it restores only the previous champion, removes that alias afterwards, and refuses a second rollback, so version 4, which was never approved (+0.0021 against the required +0.005), can no longer be restored. The evidence below still shows how monitoring made a model change visible.
 
 1. Champion before: version 3 (dataset v1).
-2. Rollback workflow with `target_version` 4; the local API was restarted and loaded version 4 with the dataset v2 profile.
+2. Rollback workflow with target_version 4 (earlier version of the workflow); the local API was restarted and loaded version 4 with the dataset v2 profile.
 3. 100 requests from the v2 training split were all served by version 4. The dashboard's model-version panel showed 4, and `predictions_total` counted under `model_version="4"`.
-4. Rollback workflow with `target_version` 3; local API restarted. Version 3 served again, and the production URL's `/model-info` showed version 3.
+4. Rollback workflow with `target_version` 3(earlier version of the workflow); local API restarted. Version 3 served again, and the production URL's `/model-info` showed version 3.
 
 The log shows the change, one `model_loaded` line per load, in time order:
 

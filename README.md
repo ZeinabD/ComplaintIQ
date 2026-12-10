@@ -17,8 +17,9 @@ Sample inputs for trying the service: [`sample_inputs.md`](sample_inputs.md).
 | Web UI | React + Vite, built into the Docker image and served by the API at `/` | `frontend/` |
 | Automation | GitHub Actions | `.github/workflows/` |
 | Hosting | AWS ECS Express Mode (Fargate) behind an Application Load Balancer; image in Amazon ECR; secrets in AWS Parameter Store | `.github/workflows/deploy.yml`, `DEPLOYMENT.md` section 8 |
+| Monitoring and logging | structlog JSON logs, Prometheus metrics, Grafana dashboard and email alerts (Mailtrap). The app part (logs, `/metrics`, request id) runs in production; Prometheus and Grafana run locally with Docker Compose | `app/main.py`, `src/monitoring/`, `docker-compose.yml`, `monitoring/`, `MONITORING.md` |
 
-Data sources, versions and split design: [`ml/README_data.md`](ml/README_data.md). Metrics, quality gates and the evidence for the production model: [`ml/README_experiments.md`](ml/README_experiments.md). Deployment, twelve-factor mapping and the demonstration evidence: [`DEPLOYMENT.md`](DEPLOYMENT.md).
+Data sources, versions and split design: [`ml/README_data.md`](ml/README_data.md). Metrics, quality gates and the evidence for the production model: [`ml/README_experiments.md`](ml/README_experiments.md). Deployment, twelve-factor mapping and the demonstration evidence: [`DEPLOYMENT.md`](DEPLOYMENT.md). Logging, metrics, drift and alerting: [`MONITORING.md`](MONITORING.md).
 
 ## Branch flow
 feature/* -> dev -> staging -> main
@@ -82,6 +83,16 @@ Run the offline container smoke test (needs Docker and bash; no MLflow account):
 bash scripts/container_smoke_test.sh complaintiq
 ```
 
+## Monitoring (local stack)
+
+Needs Docker and a `.env` (see `.env.example`; SMTP values are only needed for alert emails).
+
+docker compose up -d --build
+# API http://localhost:8000, Prometheus http://localhost:9090, Grafana http://localhost:3000
+python scripts/replay.py --dataset-version v1 --split train --shuffle --limit 100
+
+Production runs the same image and exposes `GET /metrics` and JSON logs (CloudWatch group `/ecs/complaintiq`). Prometheus, Grafana and the alert rules are not deployed there. Details and evidence: [`MONITORING.md`](MONITORING.md).
+
 ## Configuration
 
 Everything is configured through environment variables. Copy [`.env.example`](.env.example) to `.env` and fill it in; real values are never committed.
@@ -105,3 +116,4 @@ GitHub Actions uses the secrets `MLFLOW_TRACKING_URI`, `MLFLOW_TRACKING_USERNAME
 | `GET /model-info` | Model name, loaded registry version, alias and dataset version (also shown in the UI) |
 | `POST /predict` | Body `{"text": "..."}` (1 to 10,000 characters); returns Product, Issue group, their confidences and the top-3 Issue groups |
 | `POST /admin/reload` | Header `X-Admin-Token`; re-resolves the `champion` alias and reloads the model without a restart. A failed reload keeps the previous model serving; a second reload while one is running gets 409 |
+|`GET /metrics` | Prometheus metrics|
